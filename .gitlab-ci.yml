@@ -44,8 +44,8 @@ format_code:
 static_analysis:
   stage: typecheck
   script:
-    - 
     - uv run mypy coap_server/
+  allow_failure: false
 
 unit_tests:
   stage: tests
