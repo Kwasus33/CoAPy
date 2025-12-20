@@ -1,6 +1,6 @@
 # Programowanie Sieciowe 25Z
 
-## Projekt: Implementacja serwera CoAP (RFC 7252)
+## Projekt: Implementacja serwera CoAP (RFC 7252) -> Nazwa własna: CoAPy Server
 
 ### Treść zadania
 
