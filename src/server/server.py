@@ -1,5 +1,5 @@
-from logger import logger
-from constant import LOCALHOST, COAP_PORT, BUFFER_SIZE
+from .logger import logger
+from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE
 from typing import Optional
 import socket
 

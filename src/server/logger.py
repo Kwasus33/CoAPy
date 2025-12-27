@@ -1,4 +1,4 @@
-from constant import LOGGER_NAME
+from .constant import LOGGER_NAME
 import logging
 
 
