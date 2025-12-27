@@ -1,6 +1,7 @@
 from .logger import logger
 from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE
 from typing import Optional
+from types import FrameType
 import socket
 import signal
 import sys
@@ -73,7 +74,7 @@ class CoAPServer:
         signal.signal(signal.SIGINT, self._handle_signal)
         signal.signal(signal.SIGTERM, self._handle_signal)
 
-    def _handle_signal(self, signum: int, _frame: Optional[signal.FrameType]) -> None:
+    def _handle_signal(self, signum: int, _frame: Optional[FrameType]) -> None:
         logger.info(f"Got signal {signum}. Stopping the server...")
         self._stop()
 
