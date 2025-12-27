@@ -2,6 +2,8 @@ from .logger import logger
 from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE
 from typing import Optional
 import socket
+import signal
+import sys
 
 class CoAPServer:
     def __init__(
@@ -10,39 +12,48 @@ class CoAPServer:
             port: int = COAP_PORT,
         ) -> None:
 
-        self.host: str = host
-        self.port: str = port
-        self.sock: Optional[socket.socket] = None
+        self._host: str = host
+        self._port: str = port
+        self._sock: Optional[socket.socket] = None
         self._running: bool = False
     
     def start(self) -> None:
-        self.sock = socket.socket(
+        self._sock = socket.socket(
             socket.AF_INET,
             socket.SOCK_DGRAM,
         )
 
-        self.sock.setsockopt(
+        self._sock.setsockopt(
             socket.SOL_SOCKET,
             socket.SO_REUSEADDR,
             1,
         )
 
-        self.sock.bind((
-            self.host,
-            self.port,
+        self._sock.bind((
+            self._host,
+            self._port,
         ))
 
         self._running = True
-        logger.info(f"CoAP Server listening on {self.host}:{self.port}")
+        logger.info(f"CoAP Server listening on {self._host}:{self._port}")
+
+        signal.singal(signal.SIGINT, self._handle_signal)
+        signal.singal(signal.SIGTERM, self._handle_signal)
 
         self._loop()
     
     def _loop(self) -> None:
         while self._running:
-            data, addr = self.sock.recvfrom(BUFFER_SIZE)
+            data, addr = self._sock.recvfrom(BUFFER_SIZE)
             logger.debug(f"Received {len(data)} bytes from {addr}")
     
+    def _handle_signal(self, signum, _frame) -> None:
+        logger.info(f"Got signal {signum}. Stopping the server...")
+        self.stop()
+        sys.exit(0)
+    
     def stop(self) -> None:
-        if self.sock:
-            self.sock.close()
+        if self._sock:
+            self._running = False
+            self._sock.close()
             logger.info("Socket closed.")
