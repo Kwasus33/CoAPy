@@ -1,0 +1,53 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: never
+    - if: $CI_COMMIT_BRANCH || $CI_MERGE_REQUEST_IID
+      when: always
+
+image: python3.12:slim
+
+stages:
+  - build
+  - lint&format
+  - typecheck
+  - tests
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+    - venv/
+
+install_dependencies:
+  stage: build
+  script:
+    - pip install uv
+    - uv venv
+    - source .venv/bin/activate
+    - uv add ruff mypy pytest
+    - uv sync
+  artifacts:
+    paths:
+      - .venv/
+    expire_in: 1 hour
+
+format_code:
+  stage: lint&format
+  script:
+    - uv run ruff check coap_server/
+    - uv run ruff format coap_server/
+  allow_failure: false
+
+static_analysis:
+  stage: typecheck
+  script:
+    - uv run mypy coap_server/
+  allow_failure: false
+
+unit_tests:
+  stage: tests
+  script:
+    - uv run pytest tests/
