@@ -1,31 +1,24 @@
+from logger import logger
+from constant import LOCALHOST, COAP_PORT, BUFFER_SIZE
+from typing import Optional
 import socket
 
-class Server:
+class CoAPServer:
     def __init__(
             self,
-            host: str,
-            port: int,
-            backlog: int = 5,
-            verbose: bool = False,
+            host: str = LOCALHOST,
+            port: int = COAP_PORT,
         ) -> None:
-        self.verbose = verbose
 
-        self._initialize_socket()
-
-        self.sock.bind((host, port))
-        self.sock.listen(backlog)
-        self._debug_print(
-            f"Listening on port {port} ..."
-        )
-
-        client_sock, (client_host, client_port) = self.sock.accept()
-        print(client_sock)
-        print(f"Accepted on {client_host}:{client_port}")
+        self.host: str = host
+        self.port: str = port
+        self.sock: Optional[socket.socket] = None
+        self._running: bool = False
     
-    def _initialize_socket(self) -> None:
+    def start(self) -> None:
         self.sock = socket.socket(
             socket.AF_INET,
-            socket.SOCK_STREAM,
+            socket.SOCK_DGRAM,
         )
 
         self.sock.setsockopt(
@@ -33,6 +26,23 @@ class Server:
             socket.SO_REUSEADDR,
             1,
         )
+
+        self.sock.bind((
+            self.host,
+            self.port,
+        ))
+
+        self._running = True
+        logger.info(f"CoAP Server listening on {self.host}:{self.port}")
+
+        self._loop()
     
-    def _debug_print(self, message: str) -> None:
-        if self.verbose: print(message)
+    def _loop(self) -> None:
+        while self._running:
+            data, addr = self.sock.recvfrom(BUFFER_SIZE)
+            logger.debug(f"Received {len(data)} bytes from {addr}")
+    
+    def stop(self) -> None:
+        if self.sock:
+            self.sock.close()
+            logger.info("Socket closed.")
