@@ -7,4 +7,4 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s %(message)s'
 )
 
-logger = logging.getLogger(LOGGER_NAME)
+logger: logging.Logger = logging.getLogger(LOGGER_NAME)
