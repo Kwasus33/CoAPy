@@ -13,7 +13,7 @@ class CoAPServer:
         ) -> None:
 
         self._host: str = host
-        self._port: str = port
+        self._port: int = port
         self._sock: Optional[socket.socket] = None
         self._running: bool = False
     
@@ -37,17 +37,19 @@ class CoAPServer:
         self._running = True
         logger.info(f"CoAP Server listening on {self._host}:{self._port}")
 
-        signal.singal(signal.SIGINT, self._handle_signal)
-        signal.singal(signal.SIGTERM, self._handle_signal)
+        signal.signal(signal.SIGINT, self._handle_signal)
+        signal.signal(signal.SIGTERM, self._handle_signal)
 
         self._loop()
     
     def _loop(self) -> None:
         while self._running:
+            data: bytes
+            addr: tuple[str, int]
             data, addr = self._sock.recvfrom(BUFFER_SIZE)
             logger.debug(f"Received {len(data)} bytes from {addr}")
     
-    def _handle_signal(self, signum, _frame) -> None:
+    def _handle_signal(self, signum: int, _frame: Optional[signal.FrameType]) -> None:
         logger.info(f"Got signal {signum}. Stopping the server...")
         self.stop()
         sys.exit(0)
