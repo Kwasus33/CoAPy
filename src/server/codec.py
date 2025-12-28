@@ -35,6 +35,42 @@ class CoAPMessage:
     token: bytes = b''
     payload: bytes = b''
 
+    @property
+    def formatted_code(self) -> str:
+        try:
+            return CoAPMethod(self.code).name
+        except ValueError:
+            pass
+        
+        msg_class = self.code >> 5
+        msg_detail = self.code & 0x1F
+        
+        return f"{msg_class}.{msg_detail:02d}"
+
+    def __str__(self) -> str:
+        token_str = f"0x{self.token.hex()}" if self.token else "None"
+        
+        msg_id_str = f"0x{self.message_id:04X}"
+        
+        payload_info = f"{len(self.payload)}B"
+        if self.payload:
+            try:
+                preview = self.payload.decode('utf-8')
+                if len(preview) > 15:
+                    preview = preview[:15] + "..."
+                payload_info += f" '{preview}'"
+            except UnicodeDecodeError:
+                payload_info += f" 0x{self.payload[:4].hex()}..."
+
+        return (
+            f"<CoAPMsg "
+            f"Type={self.header_info.message_type.name}, "
+            f"Code={self.formatted_code}, "
+            f"ID={msg_id_str}, "
+            f"Token={token_str}, "
+            f"Payload={payload_info}>"
+        )
+
 
 class HeaderInfoFactory:
     def extract(self, data: bytes) -> CoAPHeaderInfo:
@@ -108,7 +144,7 @@ class CoAPCodec:
 
     def decode(self, data: bytes) -> CoAPMessage:
         if len(data) < 4:
-            raise ValueError("Data too short to decode CoAP message.")
+            raise PacketLengthError("Data too short to decode CoAP message (min 4 bytes).")
 
         header_info: CoAPHeaderInfo = self._header_factory.extract(data)
 

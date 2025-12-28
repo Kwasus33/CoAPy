@@ -6,6 +6,8 @@ import signal
 from .logger import logger
 from .decorators import trap_socket_errors
 from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE, SOCKET_TIMEOUT
+from .exceptions import CoAPBaseException
+from .codec import CoAPCodec, CoAPMessage
 
 class CoAPServer:
     def __init__(
@@ -17,6 +19,8 @@ class CoAPServer:
         self._port: int = port
         self._sock: Optional[socket.socket] = None
         self._running: bool = False
+
+        self._codec = CoAPCodec()
 
     @trap_socket_errors
     def start(self) -> None:
@@ -69,6 +73,17 @@ class CoAPServer:
                 data, addr = self._sock.recvfrom(BUFFER_SIZE)
 
                 logger.debug(f"Received {len(data)} bytes from {addr}")
+
+                try:
+                    msg: CoAPMessage = self._codec.decode(data)
+                    logger.info(f"Parsed: {msg} from {addr}")
+
+                    # TODO: handle request by router
+    
+                except CoAPBaseException as e:
+                    logger.error(f"Malformed packet from {addr}: {e}")
+                except Exception as e:
+                    logger.error(f"Codec critical error: {e}")
             
             except socket.timeout:
                 continue
