@@ -82,9 +82,7 @@ class TokenHandler:
 
 
 class PayloadHandler:
-    
-    def __init__(self) -> None:
-        self.MARKER: Final[bytes] = b'\xFF'
+    MARKER: Final[bytes] = b'\xFF'
 
     def extract(self, data: bytes, current_index: int) -> bytes:
         try:
