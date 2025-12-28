@@ -115,7 +115,7 @@ class CoAPCodec:
         header_info: CoAPHeaderInfo = self._header_factory.extract(data)
 
         code: int = data[1]
-        message_id: int = self._STRUCT_MSG_ID.unpack("!H", data[2:4])[0]
+        message_id: int = self._STRUCT_MSG_ID.unpack(data[2:4])[0]
 
         current_index: int = 4
         token, index_after_token = self._token_handler.extract(
@@ -137,7 +137,7 @@ class CoAPCodec:
     def encode(self, msg: CoAPMessage) -> bytes:
         first_byte: int = self._header_serializer.serialize_first_byte(msg.header_info)
 
-        header_bytes: bytes = self._STRUCT_HEADER.pack("!BBH", first_byte, msg.code, msg.message_id)
+        header_bytes: bytes = self._STRUCT_HEADER.pack(first_byte, msg.code, msg.message_id)
 
         packet: bytes = header_bytes + msg.token
 
