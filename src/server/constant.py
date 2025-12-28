@@ -7,4 +7,4 @@ COAP_PORT: Final[int] = 5683
 
 BUFFER_SIZE: Final[int] = 2048
 
-LOGGER_NAME: Final[str] = "[CoApServer]"
+LOGGER_NAME: Final[str] = "[CoAPServer]"
