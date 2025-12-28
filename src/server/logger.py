@@ -1,6 +1,6 @@
-from .constant import LOGGER_NAME
 import logging
 
+from .constant import LOGGER_NAME
 
 logging.basicConfig(
     level=logging.DEBUG,

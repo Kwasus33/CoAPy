@@ -1,6 +1,8 @@
 from dataclasses import dataclass
-from .decorators import bit_field
 import enum
+
+from .decorators import bit_field
+
 
 class CoAPType(enum.Enum):
     CON = 0
