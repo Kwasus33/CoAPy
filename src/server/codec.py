@@ -1,5 +1,7 @@
 from dataclasses import dataclass
+from typing import Tuple
 import enum
+import struct
 
 from .decorators import bit_field
 
@@ -20,13 +22,13 @@ class CoAPMethod(enum.Enum):
 @dataclass(frozen=True)
 class CoAPHeaderInfo:
     version: int
-    message_type: int
+    message_type: CoAPType
     token_length: int
 
 
 @dataclass
 class CoAPMessage:
-    header: CoAPHeaderInfo
+    header_info: CoAPHeaderInfo
     code: int
     message_id: int
     token: bytes = b''
@@ -55,15 +57,44 @@ class HeaderInfoFactory:
     def _token_length(self, _byte: int) -> int: pass
 
 
+class TokenHandler:
+    def extract(data: bytes, token_length: int, current_index: int) -> Tuple[int, int]:
+        return (0, 1)
+
+
+class PayloadHandler:
+    def extract(data: bytes, current_index: int) -> bytes:
+        return 0
+
 class CoAPCodec:
 
     def __init__(self) -> None:
         self._header_factory = HeaderInfoFactory()
+        self._token_handler = TokenHandler()
+        self._payload_handler = PayloadHandler()
 
     def decode(self, data: bytes) -> CoAPMessage:
         if len(data) < 4:
             raise ValueError("Data too short to decode CoAP message.")
 
-        header = self._header_factory.extract(data)
+        header_info: CoAPHeaderInfo = self._header_factory.extract(data)
 
-        return CoAPMessage(header=header, code=1, message_id=1)
+        code = data[1]
+        message_id = struct.unpack("!H", data[2:4])[0]
+
+        current_index: int = 4
+        token, index_after_token = self._token_handler.extract(
+            data,
+            header_info.token_length,
+            current_index
+        )
+
+        payload = self._payload_handler.extract(data, index_after_token)
+
+        return CoAPMessage(
+            header_info=header_info,
+            code=code,
+            message_id=message_id,
+            token=token,
+            payload=payload,
+        )
