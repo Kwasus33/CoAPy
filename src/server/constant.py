@@ -7,4 +7,6 @@ COAP_PORT: Final[int] = 5683
 
 BUFFER_SIZE: Final[int] = 2048
 
+SOCKET_TIMEOUT: Final[float] = 1.0
+
 LOGGER_NAME: Final[str] = "[CoAPServer]"

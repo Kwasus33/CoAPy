@@ -3,9 +3,8 @@ from .server.logger import logger
 
 def main() -> None:
     logger.info("Hello from coap-protocol-implementation!")
-    server = CoAPServer()
-    server.start()
-
+    with CoAPServer() as server:
+        server.start()
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,10 @@
 from typing import Callable, Optional
-from .exceptions import BitFieldValidationError
 from functools import wraps
+import errno
+import sys
+
+from .exceptions import BitFieldValidationError
+from .logger import logger
 
 
 def bit_field(
@@ -21,3 +25,20 @@ def bit_field(
             return extracted_value
         return wrapper
     return decorator
+
+
+def trap_socket_errors(func: Callable) -> Callable:
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        try:
+            return func(self, *args, **kwargs)
+        except PermissionError:
+            logger.error(f"Permission denied: Cannot bind to port {self._port}. Try using sudo or a port > 1024.")
+            sys.exit(1)
+        except OSError as e:
+            if e.errno == errno.EADDRINUSE:
+                logger.error(f"Port {self._port} is already in use by another process.")
+            else:
+                logger.error(f"Failed to start server: {e}")
+            sys.exit(1)
+    return wrapper
