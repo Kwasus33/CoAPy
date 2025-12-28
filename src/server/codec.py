@@ -20,17 +20,15 @@ class CoAPMethod(enum.Enum):
     PUT = 3
     DELETE = 4
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class CoAPHeaderInfo:
-    __slots__ = ('version', 'message_type', 'token_length')
     version: int
     message_type: CoAPType
     token_length: int
 
 
-@dataclass
+@dataclass(slots=True)
 class CoAPMessage:
-    __slots__ = ('header_info', 'code', 'message_id', 'token', 'payload')
     header_info: CoAPHeaderInfo
     code: int
     message_id: int
