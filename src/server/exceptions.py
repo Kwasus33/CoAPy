@@ -1,8 +1,11 @@
-class BitFieldValidationError(Exception):
+class CoAPBaseException(Exception):
     pass
 
-class PacketLengthError(Exception):
+class BitFieldValidationError(CoAPBaseException):
     pass
 
-class HeaderTokenError(Exception):
+class PacketLengthError(CoAPBaseException):
+    pass
+
+class HeaderTokenError(CoAPBaseException):
     pass
