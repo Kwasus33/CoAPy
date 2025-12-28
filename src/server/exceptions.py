@@ -1,0 +1,2 @@
+class BitFieldValidationError(Exception):
+    pass

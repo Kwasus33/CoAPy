@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from decorators import bit_extractor
+from .decorators import bit_field
 import enum
 
 class CoAPType(enum.Enum):
@@ -36,24 +36,21 @@ class HeaderInfoFactory:
         if len(data) < 1:
             raise ValueError("Data too short to extract CoAP header.")
 
-        first_byte: int = data[0]
+        byte: int = data[0]
         return CoAPHeaderInfo(
-            version=self._extract_version(first_byte),
-            message_type=self._extract_message_type(first_byte),
-            token_length=self._extract_token_length(first_byte)
+            version=self._version(byte),
+            message_type=CoAPType(self._message_type(byte)),
+            token_length=self._token_length(byte)
         )
 
-    @bit_extractor(shift=6, mask=0x03)
-    def _extract_version(self, _byte: int) -> int:
-        pass
+    @bit_field(shift=6, mask=0x03, validator=lambda x: x == 1, error_msg="Unsupported CoAP version")
+    def _version(self, _byte: int) -> int: pass
 
-    @bit_extractor(shift=4, mask=0x03)
-    def _extract_message_type(self, _byte: int) -> int:
-        pass
+    @bit_field(shift=4, mask=0x03)
+    def _message_type(self, _byte: int) -> int: pass
 
-    @bit_extractor(shift=0, mask=0x0F)
-    def _extract_token_length(self, _byte: int) -> int:
-        pass
+    @bit_field(shift=0, mask=0x0F, validator=lambda x: x <= 8, error_msg="Invalid token length")
+    def _token_length(self, _byte: int) -> int: pass
 
 
 class CoAPCodec:
