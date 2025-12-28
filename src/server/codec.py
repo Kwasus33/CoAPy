@@ -3,6 +3,7 @@ from typing import Tuple
 import enum
 import struct
 
+from .exceptions import PacketLengthError
 from .decorators import bit_field
 
 
@@ -58,8 +59,17 @@ class HeaderInfoFactory:
 
 
 class TokenHandler:
-    def extract(data: bytes, token_length: int, current_index: int) -> Tuple[int, int]:
-        return (0, 1)
+    def extract(data: bytes, token_length: int, current_index: int) -> Tuple[bytes, int]:
+        if token_length == 0:
+            return b'', current_index
+
+        end_index = current_index + token_length
+        if len(data) < end_index:
+            raise PacketLengthError(f"Packet length too short for declared length {token_length}")
+        
+        token = data[current_index:end_index]
+        return token, end_index
+
 
 
 class PayloadHandler:
