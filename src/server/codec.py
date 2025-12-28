@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from decorators import bit_extractor
 import enum
 
 class CoAPType(enum.Enum):
@@ -42,14 +43,17 @@ class HeaderInfoFactory:
             token_length=self._extract_token_length(first_byte)
         )
 
-    def _extract_version(self, first_byte: int) -> int:
-        return (first_byte >> 6) & 0x03
+    @bit_extractor(shift=6, mask=0x03)
+    def _extract_version(self, _byte: int) -> int:
+        pass
 
-    def _extract_message_type(self, first_byte: int) -> int:
-        return (first_byte >> 4) & 0x03
+    @bit_extractor(shift=4, mask=0x03)
+    def _extract_message_type(self, _byte: int) -> int:
+        pass
 
-    def _extract_token_length(self, first_byte: int) -> int:
-        return first_byte & 0x0F
+    @bit_extractor(shift=0, mask=0x0F)
+    def _extract_token_length(self, _byte: int) -> int:
+        pass
 
 
 class CoAPCodec:
