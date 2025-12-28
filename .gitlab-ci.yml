@@ -1,11 +1,9 @@
 workflow:
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-      when: never
-    - if: $CI_COMMIT_BRANCH || $CI_MERGE_REQUEST_IID
-      when: always
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH
 
-image: python3.12:slim
+image: python:3.12-slim
 
 stages:
   - build
@@ -14,40 +12,42 @@ stages:
   - tests
 
 variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
+  UV_PROJECT_ENVIRONMENT: "$CI_PROJECT_DIR/.venv"
 
 cache:
+  key: "$CI_COMMIT_REF_SLUG"
   paths:
-    - .cache/pip
-    - venv/
+    - .cache/uv
 
 install_dependencies:
   stage: build
   script:
     - pip install uv
-    - uv venv
-    - source .venv/bin/activate
-    - uv add ruff mypy pytest
-    - uv sync
+    - uv sync --frozen
   artifacts:
     paths:
       - .venv/
     expire_in: 1 hour
 
-format_code:
+format_check:
   stage: lint&format
+  before_script:
+    - pip install uv
   script:
-    - uv run ruff check coap_server/
-    - uv run ruff format coap_server/
-  allow_failure: false
+    - uv run ruff check src/
+    - uv run ruff format --check src/
 
 static_analysis:
   stage: typecheck
+  before_script:
+    - pip install uv
   script:
-    - uv run mypy coap_server/
-  allow_failure: false
+    - uv run mypy src/
 
 unit_tests:
   stage: tests
+  before_script:
+    - pip install uv
   script:
     - uv run pytest tests/
