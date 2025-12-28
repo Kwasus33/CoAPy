@@ -1,20 +1,66 @@
 from dataclasses import dataclass
+import enum
 
-@dataclass
-class CoAPMessage:
+class CoAPType(enum.Enum):
+    CON = 0
+    NON = 1
+    ACK = 2
+    RST = 3
+
+class CoAPMethod(enum.Enum):
+    EMPTY = 0
+    GET = 1
+    POST = 2
+    PUT = 3
+    DELETE = 4
+
+@dataclass(frozen=True)
+class CoAPHeaderInfo:
     version: int
     message_type: int
     token_length: int
+
+
+@dataclass
+class CoAPMessage:
+    header: CoAPHeaderInfo
     code: int
     message_id: int
+    token: bytes = b''
     payload: bytes = b''
+
+
+class HeaderInfoFactory:
+    def extract(self, data: bytes) -> CoAPHeaderInfo:
+        if len(data) < 1:
+            raise ValueError("Data too short to extract CoAP header.")
+
+        first_byte: int = data[0]
+        return CoAPHeaderInfo(
+            version=self._extract_version(first_byte),
+            message_type=self._extract_message_type(first_byte),
+            token_length=self._extract_token_length(first_byte)
+        )
+
+    def _extract_version(self, first_byte: int) -> int:
+        return (first_byte >> 6) & 0x03
+
+    def _extract_message_type(self, first_byte: int) -> int:
+        return (first_byte >> 4) & 0x03
+
+    def _extract_token_length(self, first_byte: int) -> int:
+        return first_byte & 0x0F
 
 
 class CoAPCodec:
 
-    @staticmethod
-    def decode(data: bytes) -> CoAPMessage:
-        return None
-    
-    
-    
+    def __init__(self) -> None:
+        self._header_factory = HeaderInfoFactory()
+
+    def decode(self, data: bytes) -> CoAPMessage:
+        if len(data) < 4:
+            raise ValueError("Data too short to decode CoAP message.")
+
+        header = self._header_factory.extract(data)
+
+        return CoAPMessage(header=header, code=1, message_id=1)
