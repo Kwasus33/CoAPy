@@ -1,9 +1,9 @@
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Tuple, Final, Optional
 import enum
 import struct
 
-from .exceptions import PacketLengthError
+from .exceptions import PacketLengthError, HeaderTokenError
 from .decorators import bit_field
 
 
@@ -58,8 +58,15 @@ class HeaderInfoFactory:
     def _token_length(self, _byte: int) -> int: pass
 
 
+class HeaderSerializer:
+    def serialize_first_byte(self, header: CoAPHeaderInfo) -> int:
+        if header.token_length > 8:
+            raise HeaderTokenError(f"Token too long: {header.token_length}")
+        
+        return (header.version << 6) | (header.message_type.value << 4) | header.token_length
+
 class TokenHandler:
-    def extract(data: bytes, token_length: int, current_index: int) -> Tuple[bytes, int]:
+    def extract(self, data: bytes, token_length: int, current_index: int) -> Tuple[bytes, int]:
         if token_length == 0:
             return b'', current_index
 
@@ -73,15 +80,31 @@ class TokenHandler:
 
 
 class PayloadHandler:
-    def extract(data: bytes, current_index: int) -> bytes:
-        return 0
+    
+    def __init__(self) -> None:
+        self.MARKER: Final[bytes] = b'\xFF'
+
+    def extract(self, data: bytes, current_index: int) -> bytes:
+        try:
+            marker_index: int = data.find(self.MARKER, current_index)
+            if marker_index != -1:
+                return data[marker_index + 1:]
+        except Exception:
+            # no payload
+            pass
+        return b''
+
+    def pack(self, payload: bytes) -> bytes:
+        return (self.MARKER + payload) if payload else b''
+
 
 class CoAPCodec:
 
     def __init__(self) -> None:
-        self._header_factory = HeaderInfoFactory()
-        self._token_handler = TokenHandler()
-        self._payload_handler = PayloadHandler()
+        self._header_factory: HeaderInfoFactory = HeaderInfoFactory()
+        self._header_serializer: HeaderSerializer = HeaderSerializer()
+        self._token_handler: TokenHandler = TokenHandler()
+        self._payload_handler: PayloadHandler = PayloadHandler()
 
     def decode(self, data: bytes) -> CoAPMessage:
         if len(data) < 4:
@@ -89,8 +112,8 @@ class CoAPCodec:
 
         header_info: CoAPHeaderInfo = self._header_factory.extract(data)
 
-        code = data[1]
-        message_id = struct.unpack("!H", data[2:4])[0]
+        code: int = data[1]
+        message_id: int = struct.unpack("!H", data[2:4])[0]
 
         current_index: int = 4
         token, index_after_token = self._token_handler.extract(
@@ -99,7 +122,7 @@ class CoAPCodec:
             current_index
         )
 
-        payload = self._payload_handler.extract(data, index_after_token)
+        payload: bytes = self._payload_handler.extract(data, index_after_token)
 
         return CoAPMessage(
             header_info=header_info,
@@ -108,3 +131,14 @@ class CoAPCodec:
             token=token,
             payload=payload,
         )
+
+    def encode(self, msg: CoAPMessage) -> bytes:
+        first_byte: int = self._header_serializer.serialize_first_byte(msg.header_info)
+
+        header_bytes: bytes = struct.pack("!BBH", first_byte, msg.code, msg.message_id)
+
+        packet: bytes = header_bytes + msg.token
+
+        packet += self._payload_handler.pack(msg.payload)
+
+        return packet

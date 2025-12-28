@@ -3,3 +3,6 @@ class BitFieldValidationError(Exception):
 
 class PacketLengthError(Exception):
     pass
+
+class HeaderTokenError(Exception):
+    pass
