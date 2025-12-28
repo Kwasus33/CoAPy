@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Tuple, Final, Optional
+from typing import Tuple, Final
 import enum
 import struct
 
@@ -22,6 +22,7 @@ class CoAPMethod(enum.Enum):
 
 @dataclass(frozen=True)
 class CoAPHeaderInfo:
+    __slots__ = ('version', 'message_type', 'token_length')
     version: int
     message_type: CoAPType
     token_length: int
@@ -29,6 +30,7 @@ class CoAPHeaderInfo:
 
 @dataclass
 class CoAPMessage:
+    __slots__ = ('header_info', 'code', 'message_id', 'token', 'payload')
     header_info: CoAPHeaderInfo
     code: int
     message_id: int
