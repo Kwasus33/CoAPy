@@ -168,6 +168,24 @@ def test_decode_with_partial_payload(codec):
     msg = codec.decode(raw_data)
     assert msg.payload == b''  # no payload after marker
 
+def test_codec_decodes_complex_options(codec):
+    # GET /temp
+    # 1. header: CON, GET, ID=1234, TKL=0 -> 0x40 0x01 0x12 0x34
+    # 2. option: Uri-Path (11) = "temp"
+    #    delta 11 (0xB), len 4 (0x4) -> 0xB4
+    #    value "temp" -> 0x74 0x65 0x6D 0x70
+    # 3. marker: 0xFF
+    # 4. payload: "21C"
+    
+    data = b'\x40\x01\x12\x34' + b'\xB4temp' + b'\xFF21C'
+    
+    msg = codec.decode(data)
+    
+    assert msg.code == 1 # GET
+    assert 11 in msg.options
+    assert msg.options[11][0] == b'temp'
+    assert msg.payload == b'21C'
+
 # --- INTEGRATION TEST: CoAPCodec (Encode) ---
 
 def test_encode_simple_message(codec):
