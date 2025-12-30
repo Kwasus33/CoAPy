@@ -1,11 +1,12 @@
 from dataclasses import dataclass
-from typing import Tuple, Final
+from typing import Tuple, Final, List, Dict
 import enum
 import struct
 
 from .exceptions import PacketLengthError, HeaderTokenError
 from .constant import MARKER as _MARKER
 from .decorators import bit_field
+from .options import OptionHandler
 
 
 class CoAPType(enum.Enum):
@@ -34,7 +35,12 @@ class CoAPMessage:
     code: int
     message_id: int
     token: bytes = b''
+    options: Dict[int, List[bytes]] = None
     payload: bytes = b''
+
+    def __post_init__(self) -> None:
+        if self.options is None:
+            object.__setattr__(self, 'options', {})
 
     @property
     def formatted_code(self) -> str:
@@ -52,6 +58,8 @@ class CoAPMessage:
         token_str = f"0x{self.token.hex()}" if self.token else "None"
         
         msg_id_str = f"0x{self.message_id:04X}"
+
+        options_str = f"{len(self.options)} options" if self.options else "No options"
         
         payload_info = f"{len(self.payload)}B"
         if self.payload:
@@ -69,6 +77,7 @@ class CoAPMessage:
             f"Code={self.formatted_code}, "
             f"ID={msg_id_str}, "
             f"Token={token_str}, "
+            f"Options={options_str}"
             f"Payload={payload_info}>"
         )
 
@@ -113,8 +122,6 @@ class TokenHandler:
         
         token = data[current_index:end_index]
         return token, end_index
-
-
 
 class PayloadHandler:
     MARKER: Final[bytes] = _MARKER
