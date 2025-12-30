@@ -1,14 +1,20 @@
-from collections import defaultdict
 from typing import Tuple, List, Dict
+from collections import defaultdict
 import struct
 
-from .constant import MARKER
+
 from .exceptions import DeltaEncodingError, PacketLengthError
 from .decorators import bit_field
+from .constant import MARKER
 
 class OptionHandler:
     
-    def extract(self, data: bytes, current_index: int = 0) -> Tuple[defaultdict[int, List[bytes]], int]:
+    def extract(
+            self,
+            data: bytes,
+            current_index: int = 0
+        ) -> Tuple[defaultdict[int, List[bytes]], int]:
+
         option_bytes: defaultdict[int, List[bytes]] = defaultdict(list)
 
         delta_sum: int = 0
@@ -43,7 +49,9 @@ class OptionHandler:
         
         return dict(option_bytes), cursor
     
-    def pack(self, options: Dict[int, List[bytes]]) -> bytes:
+    def pack(
+            self, options: Dict[int, List[bytes]]
+        ) -> bytes:
         
         #           ================
         # @ TODO: Implement packing options into bytes
@@ -52,7 +60,13 @@ class OptionHandler:
         return 0
 
 
-    def _read_extended_value(self, initial_value: int, data: bytes, cursor: int) -> Tuple[int, int]:  
+    def _read_extended_value(
+            self,
+            initial_value: int,
+            data: bytes,
+            cursor: int
+        ) -> Tuple[int, int]:  
+
         if initial_value == 13:
             if cursor >= len(data):
                 raise PacketLengthError("Truncated extended option (13)")

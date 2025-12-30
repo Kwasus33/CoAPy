@@ -1,12 +1,12 @@
-from dataclasses import dataclass
 from typing import Tuple, Final, List, Dict
-import enum
+from dataclasses import dataclass
 import struct
+import enum
 
 from .exceptions import PacketLengthError, HeaderTokenError
+from .options import OptionHandler
 from .constant import MARKER as _MARKER
 from .decorators import bit_field
-from .options import OptionHandler
 
 
 class CoAPType(enum.Enum):
@@ -16,27 +16,27 @@ class CoAPType(enum.Enum):
     RST = 3
 
 class CoAPMethod(enum.Enum):
-    EMPTY = 0
-    GET = 1
-    POST = 2
-    PUT = 3
-    DELETE = 4
+    EMPTY   = 0
+    GET     = 1
+    POST    = 2
+    PUT     = 3
+    DELETE  = 4
 
 @dataclass(frozen=True, slots=True)
 class CoAPHeaderInfo:
-    version: int
-    message_type: CoAPType
-    token_length: int
+    version:        int
+    message_type:   CoAPType
+    token_length:   int
 
 
 @dataclass(slots=True)
 class CoAPMessage:
-    header_info: CoAPHeaderInfo
-    code: int
-    message_id: int
-    token: bytes = b''
-    options: Dict[int, List[bytes]] = None
-    payload: bytes = b''
+    header_info:    CoAPHeaderInfo
+    code:           int
+    message_id:     int
+    token:          bytes = b''
+    options:        Dict[int, List[bytes]] = None
+    payload:        bytes = b''
 
     def __post_init__(self) -> None:
         if self.options is None:
@@ -145,11 +145,11 @@ class CoAPCodec:
     _STRUCT_HEADER = struct.Struct('!BBH')
 
     def __init__(self) -> None:
-        self._header_factory: HeaderInfoFactory = HeaderInfoFactory()
-        self._header_serializer: HeaderSerializer = HeaderSerializer()
-        self._token_handler: TokenHandler = TokenHandler()
-        self._payload_handler: PayloadHandler = PayloadHandler()
-        self._option_handler: OptionHandler = OptionHandler()
+        self._header_factory     = HeaderInfoFactory()
+        self._header_serializer  = HeaderSerializer()
+        self._token_handler      = TokenHandler()
+        self._payload_handler    = PayloadHandler()
+        self._option_handler     = OptionHandler()
 
     def decode(self, data: bytes) -> CoAPMessage:
         if len(data) < 4:
