@@ -1,13 +1,14 @@
-from typing import Optional
 from types import FrameType, TracebackType
+from typing import Optional
 import socket
 import signal
 
-from .logger import logger
-from .decorators import trap_socket_errors
+
 from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE, SOCKET_TIMEOUT
 from .exceptions import CoAPBaseException
 from .codec import CoAPCodec, CoAPMessage
+from .decorators import trap_socket_errors
+from .logger import logger
 
 class CoAPServer:
     def __init__(
