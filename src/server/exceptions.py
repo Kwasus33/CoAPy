@@ -9,3 +9,6 @@ class PacketLengthError(CoAPBaseException):
 
 class HeaderTokenError(CoAPBaseException):
     pass
+
+class DeltaEncodingError(CoAPBaseException):
+    pass

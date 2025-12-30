@@ -4,6 +4,7 @@ import enum
 import struct
 
 from .exceptions import PacketLengthError, HeaderTokenError
+from .constant import MARKER as _MARKER
 from .decorators import bit_field
 
 
@@ -116,7 +117,7 @@ class TokenHandler:
 
 
 class PayloadHandler:
-    MARKER: Final[bytes] = b'\xFF'
+    MARKER: Final[bytes] = _MARKER
 
     def extract(self, data: bytes, current_index: int) -> bytes:
         try:
