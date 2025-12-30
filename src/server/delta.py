@@ -1,50 +1,72 @@
 from collections import defaultdict
-from typing import Tuple
+from typing import Tuple, List
 import struct
 
 from .constant import MARKER
-from .exceptions import DeltaEncodingError
+from .exceptions import DeltaEncodingError, PacketLengthError
 from .decorators import bit_field
 
-class DeltaEncoder:
+class OptionsHandler:
+    
+    def extract(self, data: bytes, current_index: int = 0) -> Tuple[defaultdict[int, List[bytes]], int]:
+        option_bytes: defaultdict[int, List[bytes]] = defaultdict(list)
 
-    def __init__(self) -> None:
-        self._option_bytes: defaultdict[int, list] = defaultdict(list)
+        delta_sum: int = 0
+        cursor: int = current_index
 
-        self._delta_sum: int = 0
-        self._cursor: int = 0
-
-    def extract(self, data: bytes):
-        while self._cursor < len(data):
-            byte: int = data[self._cursor]
+        while cursor < len(data):
+            byte: int = data[cursor]
 
             if byte == MARKER:
                 # payload starts
                 break
 
             delta, length = self._encode_byte(byte)
+            cursor += 1
             
-            self._cursor += 1
-            match length:
-                case 13:
-                    data[self._cursor] += 13
-                case 14:
-                    number = struct.pack("!H", data[self._cursor] + data[self._cursor + 1])
-                    self._cursor += 1
-                    number += 269
-                case 15:
-                    raise DeltaEncodingError("Reserved for marker payload")
+            # extended delta
+            new_delta, cursor = self._read_extended_value(delta, data, cursor)
 
-    def _read_extended_value(self, initial_value: int, data: bytes, cursor: int) -> Tuple[int, int]:
-        return 0, 0
+            delta_sum += new_delta
+
+            # extended length
+            new_length, cursor = self._read_extended_value(length, data, cursor)
+
+            end_value_index = cursor + new_length
+            if len(data) < end_value_index:
+                raise PacketLengthError(f"Option value truncated for opt no {delta_sum}")
+            
+            option_value = data[cursor:end_value_index]
+            option_bytes[delta_sum].append(option_value)
+
+            cursor = end_value_index
+        
+        return dict(option_bytes), cursor
+
+
+    def _read_extended_value(self, initial_value: int, data: bytes, cursor: int) -> Tuple[int, int]:  
+        if initial_value == 13:
+            if cursor >= len(data):
+                raise PacketLengthError("Truncated extended option (13)")
+            extended_value = data[cursor] + 13
+            return extended_value, cursor + 1
+        
+        if initial_value == 14:
+            if cursor + 1 >= len(data):
+                raise PacketLengthError("Truncated extended option (14)")
+            extended_value = struct.unpack("!H", data[cursor:cursor + 2])[0] + 269
+            return extended_value, cursor + 2
+
+        if initial_value == 15:
+            raise DeltaEncodingError("Option 15 is reserved for payload marker")
+
+        return initial_value, cursor
             
     def _encode_byte(self, byte: int) -> Tuple[int, int]:
         return self._encode_delta(byte), self._encode_length(byte)
 
     @bit_field(shift=4, mask=0x0F)
-    def _encode_delta(self, byte: int) -> int:
-        pass
+    def _encode_delta(self, byte: int) -> int: pass
 
     @bit_field(shift=0, mask=0x0F)
-    def _encode_length(self, byte: int) -> int:
-        pass
+    def _encode_length(self, byte: int) -> int: pass
