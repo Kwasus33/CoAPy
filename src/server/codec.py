@@ -149,6 +149,7 @@ class CoAPCodec:
         self._header_serializer: HeaderSerializer = HeaderSerializer()
         self._token_handler: TokenHandler = TokenHandler()
         self._payload_handler: PayloadHandler = PayloadHandler()
+        self._option_handler: OptionHandler = OptionHandler()
 
     def decode(self, data: bytes) -> CoAPMessage:
         if len(data) < 4:
@@ -166,13 +167,16 @@ class CoAPCodec:
             current_index
         )
 
-        payload: bytes = self._payload_handler.extract(data, index_after_token)
+        options, index_after_options = self._option_handler.extract(data, index_after_token)
+
+        payload: bytes = self._payload_handler.extract(data, index_after_options)
 
         return CoAPMessage(
             header_info=header_info,
             code=code,
             message_id=message_id,
             token=token,
+            options=options,
             payload=payload,
         )
 
@@ -180,6 +184,8 @@ class CoAPCodec:
         first_byte: int = self._header_serializer.serialize_first_byte(msg.header_info)
 
         header_bytes: bytes = self._STRUCT_HEADER.pack(first_byte, msg.code, msg.message_id)
+
+        # TODO: option handler .pack()
 
         packet: bytes = header_bytes + msg.token
 
