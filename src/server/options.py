@@ -1,5 +1,5 @@
 from collections import defaultdict
-from typing import Tuple, List
+from typing import Tuple, List, Dict
 import struct
 
 from .constant import MARKER
@@ -42,6 +42,14 @@ class OptionHandler:
             cursor = end_value_index
         
         return dict(option_bytes), cursor
+    
+    def pack(self, options: Dict[int, List[bytes]]) -> bytes:
+        
+        #           ================
+        # @ TODO: Implement packing options into bytes
+        #           ================
+
+        return 0
 
 
     def _read_extended_value(self, initial_value: int, data: bytes, cursor: int) -> Tuple[int, int]:  

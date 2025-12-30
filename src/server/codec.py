@@ -185,9 +185,10 @@ class CoAPCodec:
 
         header_bytes: bytes = self._STRUCT_HEADER.pack(first_byte, msg.code, msg.message_id)
 
-        # TODO: option handler .pack()
-
         packet: bytes = header_bytes + msg.token
+
+        if msg.options:
+            packet += self._option_handler.pack(msg.options)
 
         packet += self._payload_handler.pack(msg.payload)
 
