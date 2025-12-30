@@ -6,7 +6,7 @@ from .constant import MARKER
 from .exceptions import DeltaEncodingError, PacketLengthError
 from .decorators import bit_field
 
-class OptionsHandler:
+class OptionHandler:
     
     def extract(self, data: bytes, current_index: int = 0) -> Tuple[defaultdict[int, List[bytes]], int]:
         option_bytes: defaultdict[int, List[bytes]] = defaultdict(list)
@@ -17,7 +17,7 @@ class OptionsHandler:
         while cursor < len(data):
             byte: int = data[cursor]
 
-            if byte == MARKER:
+            if byte == MARKER[0]:
                 # payload starts
                 break
 
