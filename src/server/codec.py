@@ -130,9 +130,13 @@ class PayloadHandler:
         try:
             marker_index: int = data.find(self.MARKER, current_index)
             if marker_index != -1:
+                if marker_index == len(data) - 1:
+                    raise PacketLengthError("Payload marker found but no payload present.")
                 return data[marker_index + 1:]
-        except Exception:
+        except Exception as e:
             # no payload
+            if isinstance(e, PacketLengthError):
+                raise e
             pass
         return b''
 
