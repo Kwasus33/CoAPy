@@ -1,23 +1,21 @@
 import pytest
 
 from src.server.codec import (
-    CoAPCodec, 
-    CoAPMessage, 
-    CoAPHeaderInfo, 
-    CoAPType, 
-    HeaderInfoFactory, 
+    CoAPCodec,
+    CoAPHeaderInfo,
+    CoAPMessage,
+    CoAPType,
+    HeaderInfoFactory,
     HeaderSerializer,
+    PayloadHandler,
     TokenHandler,
-    PayloadHandler
 )
-
-from src.server.exceptions import (
-    BitFieldValidationError, 
-    PacketLengthError, 
-    HeaderTokenError
-)
-
 from src.server.decorators import bit_field
+from src.server.exceptions import (
+    BitFieldValidationError,
+    HeaderTokenError,
+    PacketLengthError,
+)
 
 
 @pytest.fixture
@@ -121,6 +119,14 @@ def test_payload_handler_packs_empty_payload():
     handler = PayloadHandler()
     packed = handler.pack(b'')
     assert packed == b''
+
+def test_payload_handler_raises_on_empty_payload_after_marker():
+    handler = PayloadHandler()
+    data = b'marker_but_payload_empty\xFF' 
+    
+    with pytest.raises(PacketLengthError) as exc:
+        handler.extract(data, current_index=0)
+    assert "Payload Marker present but payload is empty" in str(exc.value)
 
 # --- INTEGRATION TEST: CoAPCodec (Decode) ---
 
