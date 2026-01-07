@@ -185,6 +185,12 @@ class CoAPCodec:
         )
 
     def encode(self, msg: CoAPMessage) -> bytes:
+        if len(msg.token) != msg.header_info.token_length:
+            raise ValueError(
+                f"Token length does not match header information.",
+                f"declared: {msg.header_info.token_length}, actual: {len(msg.token)}"
+            )
+
         first_byte: int = self._header_serializer.serialize_first_byte(msg.header_info)
 
         header_bytes: bytes = self._STRUCT_HEADER.pack(first_byte, msg.code, msg.message_id)
