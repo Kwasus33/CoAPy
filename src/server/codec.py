@@ -10,12 +10,22 @@ from .decorators import bit_field
 
 
 class CoAPType(enum.Enum):
+    """
+    CoAP Message Types:
+        CON: Confirmable message, requires ack.
+        NON: Non-confirmable message, does not require ack.
+        ACK: Acknowledgement message. Response to CON.
+        RST: Reset message. Indicates error.
+    """
     CON = 0
     NON = 1
     ACK = 2
     RST = 3
 
 class CoAPMethod(enum.Enum):
+    """
+    CoAP Method Codes, basically mapped and optimized HTTP methods.
+    """
     EMPTY   = 0
     GET     = 1
     POST    = 2
@@ -31,6 +41,9 @@ class CoAPHeaderInfo:
 
 @dataclass(slots=True)
 class CoAPMessage:
+    """
+    Represents whole CoAP packet's structure. Main data model passed around the system.
+    """
     header_info:    CoAPHeaderInfo
     code:           int
     message_id:     int
@@ -83,6 +96,9 @@ class CoAPMessage:
 
 
 class HeaderInfoFactory:
+    """
+    Extracts CoAP header information from raw bytes.
+    """
     def extract(self, data: bytes) -> CoAPHeaderInfo:
         if len(data) < 1:
             raise ValueError("Data too short to extract CoAP header.")
@@ -105,6 +121,9 @@ class HeaderInfoFactory:
 
 
 class HeaderSerializer:
+    """
+    Packs CoAP header into raw bytes.
+    """
     def serialize_first_byte(self, header: CoAPHeaderInfo) -> int:
         if header.token_length > 8:
             raise HeaderTokenError(f"Token too long: {header.token_length}")
@@ -112,6 +131,9 @@ class HeaderSerializer:
         return (header.version << 6) | (header.message_type.value << 4) | header.token_length
 
 class TokenHandler:
+    """
+    Extracts and process Message Token, used for message's correlation.
+    """
     def extract(self, data: bytes, token_length: int, current_index: int) -> Tuple[bytes, int]:
         if token_length == 0:
             return b'', current_index
@@ -124,9 +146,17 @@ class TokenHandler:
         return token, end_index
 
 class PayloadHandler:
+    """
+    Handler for the payload and its marker. RFC 7252 enforces one-byte marker, this class handles it.
+    """
     MARKER: Final[bytes] = _MARKER
 
     def extract(self, data: bytes, current_index: int) -> bytes:
+        """
+        extracts payload from data stream, starting from index in current_index.
+        First, it looks for payload marker, if its found, it extracts the payload after it.
+        If no marker is found, it returns empty bytes.
+        """
         try:
             marker_index: int = data.find(self.MARKER, current_index)
             if marker_index != -1:
@@ -145,6 +175,10 @@ class PayloadHandler:
 
 
 class CoAPCodec:
+    """
+    Main Codec for CoAP. Handles encoding and decoding of CoAP messages.
+    Uses helper handlers for specific tasks and parts of the message.
+    """
     _STRUCT_MSG_ID = struct.Struct('!H')
     _STRUCT_HEADER = struct.Struct('!BBH')
 
@@ -156,6 +190,9 @@ class CoAPCodec:
         self._option_handler     = OptionHandler()
 
     def decode(self, data: bytes) -> CoAPMessage:
+        """
+        Decodes raw datagram into CoAPMessage.
+        """
         if len(data) < 4:
             raise PacketLengthError("Data too short to decode CoAP message (min 4 bytes).")
 
@@ -185,6 +222,9 @@ class CoAPCodec:
         )
 
     def encode(self, msg: CoAPMessage) -> bytes:
+        """
+        Encodes CoAPMessage to raw bytes seq ready for transmission.
+        """
         if len(msg.token) != msg.header_info.token_length:
             raise ValueError(
                 f"Token length does not match header information.",
