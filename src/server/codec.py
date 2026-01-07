@@ -1,13 +1,15 @@
-from typing import Tuple, Final, List, Dict
-from dataclasses import dataclass
-import struct
 import enum
+import logging
+import struct
+from dataclasses import dataclass
+from typing import Dict, Final, List, Tuple
 
-from .exceptions import PacketLengthError, HeaderTokenError
-from .options import OptionHandler
 from .constant import MARKER as _MARKER
 from .decorators import bit_field
+from .exceptions import HeaderTokenError, PacketLengthError
+from .options import OptionHandler
 
+logger = logging.getLogger(__name__)
 
 class CoAPType(enum.Enum):
     """
@@ -101,9 +103,12 @@ class HeaderInfoFactory:
     """
     def extract(self, data: bytes) -> CoAPHeaderInfo:
         if len(data) < 1:
+            logger.error("Data too short to extract CoAP header. :c")
             raise ValueError("Data too short to extract CoAP header.")
 
         byte: int = data[0]
+        logger.debug(f"Parsing Header Byte: {bin(byte)}")
+
         return CoAPHeaderInfo(
             version=self._version(byte),
             message_type=CoAPType(self._message_type(byte)),
@@ -140,9 +145,11 @@ class TokenHandler:
 
         end_index = current_index + token_length
         if len(data) < end_index:
+            logger.error(f"Not enough data for token. Needed {token_length}, has {len(data)-current_index} :c")
             raise PacketLengthError(f"Packet length too short for declared length {token_length}")
         
         token = data[current_index:end_index]
+        logger.debug(f"Extracted token: 0x{token.hex()}")
         return token, end_index
 
 class PayloadHandler:
@@ -193,7 +200,10 @@ class CoAPCodec:
         """
         Decodes raw datagram into CoAPMessage.
         """
+        logger.debug(f"Decoding packet, length: {len(data)} bytes")
+
         if len(data) < 4:
+            logger.error("Data too short (<4 bytes) :c")
             raise PacketLengthError("Data too short to decode CoAP message (min 4 bytes).")
 
         header_info: CoAPHeaderInfo = self._header_factory.extract(data)
@@ -212,7 +222,7 @@ class CoAPCodec:
 
         payload: bytes = self._payload_handler.extract(data, index_after_options)
 
-        return CoAPMessage(
+        msg = CoAPMessage(
             header_info=header_info,
             code=code,
             message_id=message_id,
@@ -220,14 +230,17 @@ class CoAPCodec:
             options=options,
             payload=payload,
         )
+        logger.debug(f"Decoded message: {msg}")
+        return msg
 
     def encode(self, msg: CoAPMessage) -> bytes:
         """
         Encodes CoAPMessage to raw bytes seq ready for transmission.
         """
         if len(msg.token) != msg.header_info.token_length:
+            logger.error(f"Token missmatch: header: {msg.header_info.token_length}, actual: {len(msg.token)} :c")
             raise ValueError(
-                f"Token length does not match header information.",
+                "Token length does not match header information.",
                 f"declared: {msg.header_info.token_length}, actual: {len(msg.token)}"
             )
 
@@ -242,4 +255,5 @@ class CoAPCodec:
 
         packet += self._payload_handler.pack(msg.payload)
 
+        logger.debug(f"Encoded packet {msg} into {len(packet)} bytes")
         return packet
