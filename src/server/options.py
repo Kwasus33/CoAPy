@@ -1,19 +1,30 @@
-from typing import Tuple, List, Dict
-from collections import defaultdict
 import struct
+from collections import defaultdict
+from typing import Dict, List, Tuple
 
-
-from .exceptions import DeltaEncodingError, PacketLengthError
-from .decorators import bit_field
 from .constant import MARKER
+from .decorators import bit_field
+from .exceptions import DeltaEncodingError, PacketLengthError
+
 
 class OptionHandler:
-    
+    """
+    Parser and packer for CoAp options.
+
+    Uses delta encoding:
+    instead of sending full option number, we send the difference (delta)
+    between current option and the last one's number.
+    """
+
     def extract(
             self,
             data: bytes,
             current_index: int = 0
         ) -> Tuple[defaultdict[int, List[bytes]], int]:
+        """
+        Extracts options from raw data stream into dict of options.
+        Returns tuple of mentioned dict and new cursor position.
+        """
 
         option_bytes: defaultdict[int, List[bytes]] = defaultdict(list)
 
@@ -54,6 +65,11 @@ class OptionHandler:
         ) -> bytes:
         """
         Packs options into bytes using delta encoding.
+        Options are sorted by option number before, so delta is positive.
+        1. sort options by option number
+        2. for each option, calculate delta from last option number
+        3. encode delta and length into header + potential extended bytes
+        4. append option value
         """
         
         if not options: 
@@ -66,6 +82,7 @@ class OptionHandler:
 
         for option_num in sorted_option_nums:
             values = options[option_num]
+
             for value in values:
                 delta = option_num - last_option_num
                 
@@ -89,6 +106,9 @@ class OptionHandler:
             data: bytes,
             cursor: int
         ) -> Tuple[int, int]:  
+        """
+        Handles 13 and 14 extended values logic.
+        """
 
         if initial_value == 13:
             if cursor >= len(data):
@@ -108,19 +128,34 @@ class OptionHandler:
         return initial_value, cursor
     
     def _encode_field_value(self, value: int) -> Tuple[int, bytes]:
+        """
+        Helper to calculate how many extended bytes we need for delta/length.
+        Possible cases:
+        1. < 13 : fits in 4 bits -> stored directly in header
+        2. 13-268 : use 1 extra byte
+        3. 269-65804 : use 2 extra bytes
+        4. > 65804 : too large, raise error
+        """
         if value < 13:
+            # value fits in 4 bits -> stored directly in header
             return value, b''
         
         elif value < 269:
+            # use 1 extra byte
             return 13, struct.pack("!B", value - 13)
         
         elif value <= 65804:
+            # use 2 extra bytes
             return 14, struct.pack("!H", value - 269)
 
         else:
+            # Too large
             raise DeltaEncodingError(f"Option too long to encode: {value}")
 
     def _encode_byte(self, byte: int) -> Tuple[int, int]:
+        """
+        Splits header byte into delta and length.
+        """
         return self._encode_delta(byte), self._encode_length(byte)
 
     @bit_field(shift=4, mask=0x0F)
