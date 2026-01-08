@@ -1,6 +1,8 @@
 import pytest
+
+from src.server.exceptions import DeltaEncodingError, PacketLengthError
 from src.server.options import OptionHandler
-from src.server.exceptions import PacketLengthError, DeltaEncodingError
+
 
 @pytest.fixture
 def handler():
@@ -102,3 +104,42 @@ def test_raises_on_reserved_15(handler):
     data = b'\xF0'
     with pytest.raises(DeltaEncodingError):
         handler.extract(data)
+
+def test_pack_single_option(handler):
+    options = {
+        11: [b'a']
+    }
+    packed = handler.pack(options)
+    # delta 11, len 1, val 'a'
+    expected = b'\xB1\x61'
+    assert packed == expected
+
+def test_pack_extended(handler):
+    options = {
+        20: [b'a little longer']
+    }
+    packed = handler.pack(options)
+    # delta 13, len 5
+    expected = b'\xDD\x07\x02a little longer'
+    assert packed == expected
+
+def test__pack_more_extended(handler):
+    options = {
+        300: [b'very long']
+    }
+    packed = handler.pack(options)
+    # delta 14, len 5
+    expected = b'\xE9\x00\x1Fvery long'
+    assert packed == expected
+
+def test_pack_multiple_options(handler):
+    options = {
+        11: [b'a', b'b'],
+        15: [b'blyblyblybly']
+    }
+    packed = handler.pack(options)
+    # opt 11: delta 11, len 1, val 'a'
+    # opt 11: delta 0, len 1, val 'b'
+    # opt 15: delta 4, len 5, val 'blyblyblybly'
+    expected = b'\xB1\x61\x01\x62\x4Cblyblyblybly'
+    assert packed == expected
