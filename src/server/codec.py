@@ -4,10 +4,17 @@ import struct
 from dataclasses import dataclass
 from typing import Dict, Final, List, Tuple
 
-from .constant import MARKER as _MARKER
 from .decorators import bit_field
 from .exceptions import HeaderTokenError, PacketLengthError
 from .options import OptionHandler
+from .constant import (
+    MARKER as _MARKER,
+    HEADER_SIZE,
+    MAX_TOKEN_LENGTH,
+    VERSION_SHIFT,
+    TYPE_SHIFT,
+    TOKEN_LENGTH_MASK,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -115,13 +122,13 @@ class HeaderInfoFactory:
             token_length=self._token_length(byte)
         )
 
-    @bit_field(shift=6, mask=0x03, validator=lambda x: x == 1, error_msg="Unsupported CoAP version")
+    @bit_field(shift=VERSION_SHIFT, mask=0x03, validator=lambda x: x == 1, error_msg="Unsupported CoAP version")
     def _version(self, _byte: int) -> int: pass
 
-    @bit_field(shift=4, mask=0x03)
+    @bit_field(shift=TYPE_SHIFT, mask=0x03)
     def _message_type(self, _byte: int) -> int: pass
 
-    @bit_field(shift=0, mask=0x0F, validator=lambda x: x <= 8, error_msg="Invalid token length")
+    @bit_field(shift=0, mask=TOKEN_LENGTH_MASK, validator=lambda x: x <= 8, error_msg="Invalid token length")
     def _token_length(self, _byte: int) -> int: pass
 
 
@@ -130,10 +137,10 @@ class HeaderSerializer:
     Packs CoAP header into raw bytes.
     """
     def serialize_first_byte(self, header: CoAPHeaderInfo) -> int:
-        if header.token_length > 8:
+        if header.token_length > MAX_TOKEN_LENGTH:
             raise HeaderTokenError(f"Token too long: {header.token_length}")
         
-        return (header.version << 6) | (header.message_type.value << 4) | header.token_length
+        return (header.version << VERSION_SHIFT) | (header.message_type.value << TYPE_SHIFT) | header.token_length
 
 class TokenHandler:
     """
@@ -202,7 +209,7 @@ class CoAPCodec:
         """
         logger.debug(f"Decoding packet, length: {len(data)} bytes")
 
-        if len(data) < 4:
+        if len(data) < HEADER_SIZE:
             logger.error("Data too short (<4 bytes) :c")
             raise PacketLengthError("Data too short to decode CoAP message (min 4 bytes).")
 
@@ -211,7 +218,7 @@ class CoAPCodec:
         code: int = data[1]
         message_id: int = self._STRUCT_MSG_ID.unpack(data[2:4])[0]
 
-        current_index: int = 4
+        current_index: int = HEADER_SIZE
         token, index_after_token = self._token_handler.extract(
             data,
             header_info.token_length,
