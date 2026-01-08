@@ -1,7 +1,7 @@
-from typing import Callable, Optional
-from functools import wraps
 import errno
 import sys
+from functools import wraps
+from typing import Callable, Optional
 
 from .exceptions import BitFieldValidationError
 from .logger import logger
@@ -13,6 +13,11 @@ def bit_field(
         validator: Optional[Callable[[int], bool]] = None,
         error_msg: str = "Bit manipulation validation failed",
     ) -> Callable:
+    """
+    Decorator factory for bit field extraction and validation.
+    Handles shifting and masking to extract specific bits from a byte.
+    Can also validate extracted value using 'validator' function.
+    """
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(self, byte: int) -> int:
@@ -28,6 +33,10 @@ def bit_field(
 
 
 def trap_socket_errors(func: Callable) -> Callable:
+    """
+    Wrapper for socket init functions to catch common errors.
+    Converts them into user-friendly log messages before exiting the program.
+    """
     @wraps(func)
     def wrapper(self, *args, **kwargs):
         try:
