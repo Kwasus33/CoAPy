@@ -22,8 +22,6 @@ cache:
 
 install_dependencies:
   stage: build
-  before_script:
-    - apt-get update && apt-get install -y --no-install-recommends gcc python3-dev
   script:
     - pip install uv
     - uv sync --frozen
