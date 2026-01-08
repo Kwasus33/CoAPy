@@ -11,6 +11,10 @@ from .decorators import trap_socket_errors
 from .logger import logger
 
 class CoAPServer:
+    """
+    Main CoAP server class. Handles server lifecycle,
+    socket management, and main loop for processing packets.
+    """
     def __init__(
             self,
             host: str = LOCALHOST,
@@ -25,6 +29,9 @@ class CoAPServer:
 
     @trap_socket_errors
     def start(self) -> None:
+        """
+        Binds socket, starts main loop.
+        """
         self._sock = self._create_socket()
         self._sock.bind((self._host, self._port))
 
@@ -35,6 +42,9 @@ class CoAPServer:
         self._loop()
     
     def __enter__(self) -> 'CoAPServer':
+        """
+        Helper for 'with' usage.
+        """
         return self
     
     def __exit__(
@@ -46,6 +56,9 @@ class CoAPServer:
         self.stop()
 
     def stop(self) -> None:
+        """
+        Stops the server, closes socket.
+        """
         if self._running:
             self._running = False
             if self._sock:
@@ -64,6 +77,10 @@ class CoAPServer:
         return sock
 
     def _loop(self) -> None:
+        """
+        Main event loop for receiving and processing packets.
+        Receives raw data, sends it to codec for parsing.
+        """
         while self._running:
             try:
                 if self._sock is None:
@@ -99,9 +116,15 @@ class CoAPServer:
                 logger.exception(f"Unexpected error processing packet: {e}")
 
     def _register_signals(self) -> None:
-        signal.signal(signal.SIGINT, self._handle_signal)
+        """
+        Registers common shutdown signals.
+        """
+        signal.signal(signal.SIGINT, self._handle_signal) 
         signal.signal(signal.SIGTERM, self._handle_signal)
 
     def _handle_signal(self, signum: int, _frame: Optional[FrameType]) -> None:
+        """
+        Logs the signal then shuts down the server.
+        """
         logger.info(f"Got signal {signum}. Stopping the server...")
         self.stop()
