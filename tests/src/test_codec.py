@@ -1,23 +1,21 @@
 import pytest
 
 from src.server.codec import (
-    CoAPCodec, 
-    CoAPMessage, 
-    CoAPHeaderInfo, 
-    CoAPType, 
-    HeaderInfoFactory, 
+    CoAPCodec,
+    CoAPHeaderInfo,
+    CoAPMessage,
+    CoAPType,
+    HeaderInfoFactory,
     HeaderSerializer,
+    PayloadHandler,
     TokenHandler,
-    PayloadHandler
 )
-
-from src.server.exceptions import (
-    BitFieldValidationError, 
-    PacketLengthError, 
-    HeaderTokenError
-)
-
 from src.server.decorators import bit_field
+from src.server.exceptions import (
+    BitFieldValidationError,
+    HeaderTokenError,
+    PacketLengthError,
+)
 
 
 @pytest.fixture
@@ -122,6 +120,14 @@ def test_payload_handler_packs_empty_payload():
     packed = handler.pack(b'')
     assert packed == b''
 
+def test_payload_handler_raises_on_empty_payload_after_marker():
+    handler = PayloadHandler()
+    data = b'marker_but_payload_empty\xFF' 
+    
+    with pytest.raises(PacketLengthError) as exc:
+        handler.extract(data, current_index=0)
+    assert "Payload marker found but no payload present" in str(exc.value)
+
 # --- INTEGRATION TEST: CoAPCodec (Decode) ---
 
 def test_decode_simple_get_request(codec):
@@ -165,8 +171,15 @@ def test_decode_with_invalid_token_length(codec):
 def test_decode_with_partial_payload(codec):
     # Ver=1, ACK, TKL=0 | Code=69 (2.05 Content) | ID=0xABCD | 0xFF | Partial Payload
     raw_data = b'\x60\x45\xab\xcd\xff'
-    msg = codec.decode(raw_data)
-    assert msg.payload == b''  # no payload after marker
+    
+    with pytest.raises(PacketLengthError, match="Payload marker found but no payload present"):
+        codec.decode(raw_data)
+
+def test_decode_raises_on_isolated_marker(codec):
+    raw_data = b'\x40\x01\x00\x01\xFF'
+    
+    with pytest.raises(PacketLengthError):
+        codec.decode(raw_data)
 
 def test_codec_decodes_complex_options(codec):
     # GET /temp
@@ -238,6 +251,19 @@ def test_encode_with_empty_payload(codec):
     raw = codec.encode(msg)
     # expect: no payload marker
     assert raw == b'\x50\x02\x56\x78'
+
+def test_encode_raises_on_token_length_mismatch(codec):
+    header_info = CoAPHeaderInfo(version=1, message_type=CoAPType.CON, token_length=4)
+    msg = CoAPMessage(
+        header_info=header_info,
+        code=1,
+        message_id=100,
+        token=b''
+    )
+
+    with pytest.raises(ValueError) as exc:
+        codec.encode(msg)
+    assert "Token length does not match header information" in str(exc.value)
 
 # --- TESTS: ROUNDTRIP ---
 
