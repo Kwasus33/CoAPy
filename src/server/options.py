@@ -52,13 +52,36 @@ class OptionHandler:
     def pack(
             self, options: Dict[int, List[bytes]]
         ) -> bytes:
+        """
+        Packs options into bytes using delta encoding.
+        """
         
-        #           ================
-        # @ TODO: Implement packing options into bytes
-        #           ================
+        if not options: 
+            return b''
+    
+        buffer = bytearray()
+        last_option_num = 0
 
-        return 0
+        sorted_option_nums = sorted(options.keys())
 
+        for option_num in sorted_option_nums:
+            values = options[option_num]
+            for value in values:
+                delta = option_num - last_option_num
+                
+                header_byte, delta_bytes = self._encode_field_value(delta)
+                length_byte, length_bytes = self._encode_field_value(len(value))
+
+                header_byte = (header_byte * 16) + length_byte
+
+                buffer.append(header_byte)
+                buffer.extend(delta_bytes)
+                buffer.extend(length_bytes)
+                buffer.extend(value)
+
+                last_option_num = option_num
+
+        return bytes(buffer)
 
     def _read_extended_value(
             self,
@@ -83,7 +106,20 @@ class OptionHandler:
             raise DeltaEncodingError("Option 15 is reserved for payload marker")
 
         return initial_value, cursor
-            
+    
+    def _encode_field_value(self, value: int) -> Tuple[int, bytes]:
+        if value < 13:
+            return value, b''
+        
+        elif value < 269:
+            return 13, struct.pack("!B", value - 13)
+        
+        elif value <= 65804:
+            return 14, struct.pack("!H", value - 269)
+
+        else:
+            raise DeltaEncodingError(f"Option too long to encode: {value}")
+
     def _encode_byte(self, byte: int) -> Tuple[int, int]:
         return self._encode_delta(byte), self._encode_length(byte)
 
