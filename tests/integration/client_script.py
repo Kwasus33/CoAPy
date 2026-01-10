@@ -37,6 +37,7 @@ def run_client() -> None:
             code=request_method.value,
             message_id=1,
             token=secrets.token_bytes(8),
+            options={11: ["temp".encode("utf-8")]},
             payload=request_path.encode("utf-8"),
         )
         msg = codec.encode(msg)
