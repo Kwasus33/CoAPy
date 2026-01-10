@@ -1,6 +1,5 @@
 import struct
 from collections import defaultdict
-from typing import Dict, List, Tuple
 
 from .decorators import bit_field
 from src.utils.constant import MARKER
@@ -18,13 +17,13 @@ class OptionHandler:
 
     def extract(
         self, data: bytes, current_index: int = 0
-    ) -> Tuple[defaultdict[int, List[bytes]], int]:
+    ) -> tuple[defaultdict[int, list[bytes]], int]:
         """
         Extracts options from raw data stream into dict of options.
         Returns tuple of mentioned dict and new cursor position.
         """
 
-        option_bytes: defaultdict[int, List[bytes]] = defaultdict(list)
+        option_bytes: defaultdict[int, list[bytes]] = defaultdict(list)
 
         delta_sum: int = 0
         cursor: int = current_index
@@ -60,7 +59,7 @@ class OptionHandler:
 
         return dict(option_bytes), cursor
 
-    def pack(self, options: Dict[int, List[bytes]]) -> bytes:
+    def pack(self, options: dict[int, list[bytes]]) -> bytes:
         """
         Packs options into bytes using delta encoding.
         Options are sorted by option number before, so delta is positive.
@@ -100,7 +99,7 @@ class OptionHandler:
 
     def _read_extended_value(
         self, initial_value: int, data: bytes, cursor: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         """
         Handles 13 and 14 extended values logic.
         """
@@ -122,7 +121,7 @@ class OptionHandler:
 
         return initial_value, cursor
 
-    def _encode_field_value(self, value: int) -> Tuple[int, bytes]:
+    def _encode_field_value(self, value: int) -> tuple[int, bytes]:
         """
         Helper to calculate how many extended bytes we need for delta/length.
         Possible cases:
@@ -147,7 +146,7 @@ class OptionHandler:
             # Too large
             raise DeltaEncodingError(f"Option too long to encode: {value}")
 
-    def _encode_byte(self, byte: int) -> Tuple[int, int]:
+    def _encode_byte(self, byte: int) -> tuple[int, int]:
         """
         Splits header byte into delta and length.
         """
