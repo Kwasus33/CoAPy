@@ -56,7 +56,7 @@ Po stronie serwera z kolei pojawiły się logi potwierdzające poprawny przebieg
 
 ![](screenshots/comm_server_side.png)
 
-Poza metodą GET serwer obsługuje także pozostałe metody wchodzące w skład CRUD. Poniższe logi prezentują scenariusz testowy integracji:
+Poza metodą GET serwer obsługuje także pozostałe metody wchodzące w skład CRUD. Poniższe logi prezentują bardziej rozbudowany scenariusz testowy integracji:
 1. `POST`: Utworzenie zasobu temperatury - 30 °C.
 2. `GET`: Odczyt wartości.
 3. `PUT`: Aktualizacja wartości do 25 °C.
