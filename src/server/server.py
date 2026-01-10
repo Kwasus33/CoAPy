@@ -1,25 +1,27 @@
 from types import FrameType, TracebackType
-from typing import Optional
 import socket
 import signal
+import secrets
 
 
 from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE, SOCKET_TIMEOUT
 from .exceptions import CoAPBaseException
-from .codec import CoAPCodec, CoAPMessage
+from .codec import CoAPCodec, CoAPMessage, CoAPHeaderInfo, CoAPType
 from .decorators import trap_socket_errors
 from .logger import logger
+
 
 class CoAPServer:
     """
     Main CoAP server class. Handles server lifecycle,
     socket management, and main loop for processing packets.
     """
+
     def __init__(
-            self,
-            host: str = LOCALHOST,
-            port: int = COAP_PORT,
-        ) -> None:
+        self,
+        host: str = LOCALHOST,
+        port: int = COAP_PORT,
+    ) -> None:
         self._host: str = host
         self._port: int = port
         self._sock: socket.socket | None = None
@@ -40,19 +42,19 @@ class CoAPServer:
 
         self._register_signals()
         self._loop()
-    
-    def __enter__(self) -> 'CoAPServer':
+
+    def __enter__(self) -> "CoAPServer":
         """
         Helper for 'with' usage.
         """
         return self
-    
+
     def __exit__(
-            self,
-            _exec_type: type[BaseException] | None,
-            _exec_val: BaseException | None,
-            _exec_tb: TracebackType | None
-        ) -> None:
+        self,
+        _exec_type: type[BaseException] | None,
+        _exec_val: BaseException | None,
+        _exec_tb: TracebackType | None,
+    ) -> None:
         self.stop()
 
     def stop(self) -> None:
@@ -95,14 +97,18 @@ class CoAPServer:
                 try:
                     msg: CoAPMessage = self._codec.decode(data)
                     logger.info(f"Parsed: {msg} from {addr}")
+                    msg = self._prep_response(msg)  # TODO: handle request by router
+                    response: bytes = self._codec.encode(msg)
 
-                    # TODO: handle request by router
-    
                 except CoAPBaseException as e:
                     logger.error(f"Malformed packet from {addr}: {e}")
                 except Exception as e:
                     logger.error(f"Codec critical error: {e}")
-            
+
+                self._sock.sendto(response, addr)
+
+                logger.info(f"Encoded server response: {msg} sent to {addr}")
+
             except socket.timeout:
                 continue
 
@@ -115,11 +121,26 @@ class CoAPServer:
             except Exception as e:
                 logger.exception(f"Unexpected error processing packet: {e}")
 
+    def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
+        response_code = 69  # 010 00101 -> 2: Success, 5: Content -> 2.05
+        header_info = CoAPHeaderInfo(
+            version=msg.header_info.version,
+            message_type=CoAPType.ACK,
+            token_length=msg.header_info.token_length,
+        )
+        return CoAPMessage(
+            header_info=header_info,
+            code=response_code,
+            message_id=2,
+            token=secrets.token_bytes(8),
+            payload="21°C".encode("utf-8"),
+        )
+
     def _register_signals(self) -> None:
         """
         Registers common shutdown signals.
         """
-        signal.signal(signal.SIGINT, self._handle_signal) 
+        signal.signal(signal.SIGINT, self._handle_signal)
         signal.signal(signal.SIGTERM, self._handle_signal)
 
     def _handle_signal(self, signum: int, _frame: FrameType | None) -> None:
