@@ -1,10 +1,10 @@
 import errno
 import sys
 from functools import wraps
-from typing import Callable, Optional
+from typing import Callable
 
-from .exceptions import BitFieldValidationError
-from .logger import logger
+from src.utils.exceptions import BitFieldValidationError
+from src.utils.logger import logger
 
 
 def bit_field(

@@ -4,11 +4,12 @@ import signal
 import secrets
 
 
-from .constant import LOCALHOST, COAP_PORT, BUFFER_SIZE, SOCKET_TIMEOUT
-from .exceptions import CoAPBaseException
-from .codec import CoAPCodec, CoAPMessage, CoAPHeaderInfo, CoAPType
-from .decorators import trap_socket_errors
-from .logger import logger
+from src.utils.constant import LOCALHOST, COAP_PORT, BUFFER_SIZE, SOCKET_TIMEOUT
+from src.utils.exceptions import CoAPBaseException
+from src.utils.logger import logger
+
+from src.datagram.codec import CoAPCodec, CoAPMessage, CoAPHeaderInfo, CoAPType
+from src.datagram.decorators import trap_socket_errors
 
 
 class CoAPServer:

@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from typing import Final
 
 from .decorators import bit_field
-from .exceptions import HeaderTokenError, PacketLengthError
 from .options import OptionHandler
-from .constant import (
+from src.utils.exceptions import HeaderTokenError, PacketLengthError
+from src.utils.constant import (
     MARKER as _MARKER,
     HEADER_SIZE,
     MAX_TOKEN_LENGTH,

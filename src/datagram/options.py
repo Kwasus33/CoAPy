@@ -2,9 +2,9 @@ import struct
 from collections import defaultdict
 from typing import Dict, List, Tuple
 
-from .constant import MARKER
 from .decorators import bit_field
-from .exceptions import DeltaEncodingError, PacketLengthError
+from src.utils.constant import MARKER
+from src.utils.exceptions import DeltaEncodingError, PacketLengthError
 
 
 class OptionHandler:
