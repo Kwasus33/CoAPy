@@ -25,7 +25,7 @@ run:
 
 .PHONY: run-client
 run-client:
-	uv run python tests/integration/client_script.py
+	uv run python -m tests.integration.client_script
 
 # --- Quality Control ---
 
