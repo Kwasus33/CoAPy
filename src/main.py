@@ -1,5 +1,5 @@
 from .server.server import CoAPServer
-from .server.logger import logger
+from .utils.logger import logger
 
 
 def main() -> None:
