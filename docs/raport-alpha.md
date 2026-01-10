@@ -5,6 +5,10 @@
 Środowisko jest w pełni zautomatyzowane przy użyciu narzędzia `make` oraz `uv`.
 
 ### A. Uruchomienie w środowisku Docker
+- add temporary PYTHONPATH of your local project in terminal session
+    ```bash
+    export PYTHONPATH="{project-local-dir}/coap-protocol-implementation:$PYTHONPATH"
+    ```
 - Budowa obrazu oraz uruchomienie serwera w tle:
     ```bash
     make docker-build
@@ -40,7 +44,7 @@ Poniższy zrzut ekranu prezentuje logi klienta testowego podczas komunikacji z s
 
 Widzimy na nim następującą sekwencję:
 
-1. Wysłanie żądania `CON GET` w kierunku serwera.
+1. Wysłanie żądania `GET` w kierunku serwera.
 2. Odebranie odpowiedzi `ACK`, potwierdzającej obustronność komunikacji.
 3. Odczytanie payloadu.
 
