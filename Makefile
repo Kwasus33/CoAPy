@@ -25,7 +25,22 @@ run:
 
 .PHONY: run-client
 run-client:
-	uv run python tests/integration/client_script.py
+	uv run python tests/integration/client_script_get.py
+	
+	uv run python tests/integration/client_script_get.py
+	uv run python tests/integration/client_script_post.py
+	uv run python tests/integration/client_script_get.py
+	
+	uv run python tests/integration/client_script_get.py
+	uv run python tests/integration/client_script_put.py
+	uv run python tests/integration/client_script_get.py
+
+	uv run python tests/integration/client_script_get.py
+	uv run python tests/integration/client_script_delete.py
+	uv run python tests/integration/client_script_get.py
+
+	uv run python tests/integration/client_script_not_found.py
+	uv run python tests/integration/client_script_method_not_allowed.py
 
 # --- Quality Control ---
 
