@@ -1,8 +1,8 @@
-import enum
+from enum import Enum
 import logging
 import struct
 from dataclasses import dataclass
-from typing import Dict, Final, List, Tuple
+from typing import Final
 
 from .decorators import bit_field
 from .exceptions import HeaderTokenError, PacketLengthError
@@ -18,20 +18,22 @@ from .constant import (
 
 logger = logging.getLogger(__name__)
 
-class CoAPType(enum.Enum):
+class CoAPType(Enum):
     """
     CoAP Message Types:
-        CON: Confirmable message, requires ack.
-        NON: Non-confirmable message, does not require ack.
-        ACK: Acknowledgement message. Response to CON.
-        RST: Reset message. Indicates error.
+        Request:
+            0 (CON) Confirmable - Confirmable message, requires ack.
+            1 (NON) Non-confirmable - Non-confirmable message, does not require ack.
+        Response:
+            2 (ACK) Acknowledgement - Acknowledgement message. Response to CON.
+            3 (RST) Reset - Reset message. Indicates error.
     """
     CON = 0
     NON = 1
     ACK = 2
     RST = 3
 
-class CoAPMethod(enum.Enum):
+class CoAPMethod(Enum):
     """
     CoAP Method Codes, basically mapped and optimized HTTP methods.
     """
@@ -43,6 +45,12 @@ class CoAPMethod(enum.Enum):
 
 @dataclass(frozen=True, slots=True)
 class CoAPHeaderInfo:
+    """
+    Header of every CoAP packet structure. Contains:
+        :version: Indicates the CoAP version number 
+        :message_type: Describes the datagram's message type for the two message type context of Request and Response.
+        :token_length: Indicates the length of the variable-length Token field
+    """
     version:        int
     message_type:   CoAPType
     token_length:   int
@@ -51,19 +59,30 @@ class CoAPHeaderInfo:
 @dataclass(slots=True)
 class CoAPMessage:
     """
-    Represents whole CoAP packet's structure. Main data model passed around the system.
+    Represents whole CoAP packet's structure. Main data model passed around the system.\
+    CoAP Datagram fixed-size header includes: header_info, code, message_id - those are mandatory in all CoAP Datagrams:
+        :heade_info: Contains version, type, token length
+        :code: Defines request/response code (in format class.code), e.g. 1 -> 0.01 (class METHOD 0.XX, code GET 1)
+        :message_id: Used to detect message duplication and to match messages of type acknowledgement/reset\
+            to messages of type confirmable/non-confirmable.
+        :token: Every request carries a token (but it may be zero length).\
+            The server must echo every token value without any modification back to the client in the corresponding response.
+        :option: options passed in format - option delta, option length, option delta extended, option length extended, option value
+        :payload: message payload, any bytes after token and options, prefixed by the one-byte "payload marker"
     """
     header_info:    CoAPHeaderInfo
     code:           int
     message_id:     int
     token:          bytes = b''
-    options:        Dict[int, List[bytes]] = None
+    options:        dict[int, list[bytes]] = None
     payload:        bytes = b''
 
     def __post_init__(self) -> None:
         if self.options is None:
             object.__setattr__(self, 'options', {})
 
+    # so far operates only on 0.XX ('METHOD') class codes: GET, POST, PUT, DELETE
+    # TODO: add codes handling for class 'Success: 2.XX', future improvements - Client Error: 4.XX, Server error: 5.XX
     @property
     def formatted_code(self) -> str:
         try:
@@ -140,6 +159,7 @@ class HeaderSerializer:
         if header.token_length > MAX_TOKEN_LENGTH:
             raise HeaderTokenError(f"Token too long: {header.token_length}")
         
+        # connects bit values into one byte with bitwise OR
         return (header.version << VERSION_SHIFT) | (header.message_type.value << TYPE_SHIFT) | header.token_length
 
 class TokenHandler:
