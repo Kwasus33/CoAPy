@@ -2,11 +2,35 @@
 
 ## Uruchomienie projektu
 
-Środowisko jest w pełni zautomatyzowane za pomocą `Makefile`
+Środowisko jest w pełni zautomatyzowane przy użyciu narzędzia `make` oraz `uv`.
 
-- **Uruchomienie serwera**: `make run`
-- **Uruchomienie testowego klienta**: `python3 -m tests.integration.client_script`
-- **Testy jednostkowe**: `make test`
+### A. Uruchomienie w środowisku Docker
+- Budowa obrazu oraz uruchomienie serwera w tle:
+    ```bash
+    make docker-build
+    make docker-run
+    ```
+- Aby podejrzeć logi działającego w tle serwera:
+    ```bash
+    docker logs -f coapy-server_inst
+    ```
+
+### B. Uruchomienie lokalne
+- Bezpośrednie uruchomienie serwera:
+    ```bash
+    make run
+    ```
+
+### C. Testy i weryfikacja
+Testy jednostkowe oraz klient testowy równiez obsługiwane są przez `Makefile`:
+- uruchomienie testów:
+    ```bash
+    make test
+    ```
+- uruchomienie klienta testowego:
+    ```bash
+    make run-client
+    ```
 
 ## Wykazanie działania zrealizowanych funkcji
 
