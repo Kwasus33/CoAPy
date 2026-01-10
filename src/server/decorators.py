@@ -10,7 +10,7 @@ from .logger import logger
 def bit_field(
         shift: int,
         mask: int,
-        validator: Callable[[int], bool]] = None,
+        validator: Callable[[int], bool] | None = None,
         error_msg: str = "Bit manipulation validation failed",
     ) -> Callable:
     """
