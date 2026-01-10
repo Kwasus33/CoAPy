@@ -113,11 +113,12 @@ class CoAPMessage:
         if self.payload:
             try:
                 preview = self.payload.decode("utf-8")
-                if len(preview) > 15:
-                    preview = preview[:15] + "..."
+                # if len(preview) > 15:
+                #     preview = preview[:15] + "..."
                 payload_info += f" '{preview}'"
             except UnicodeDecodeError:
-                payload_info += f" 0x{self.payload[:4].hex()}..."
+                # payload_info += f" 0x{self.payload[:4].hex()}..."
+                payload_info += f" 0x{self.payload.hex()}..."
 
         return (
             f"<CoAPMsg "
@@ -125,7 +126,7 @@ class CoAPMessage:
             f"Code={self.formatted_code}, "
             f"ID={msg_id_str}, "
             f"Token={token_str}, "
-            f"Options={options_str}"
+            f"Options={options_str} "
             f"Payload={payload_info}>"
         )
 
