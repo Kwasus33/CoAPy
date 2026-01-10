@@ -196,7 +196,7 @@ class TokenHandler:
 
     def extract(
         self, data: bytes, token_length: int, current_index: int
-    ) -> Tuple[bytes, int]:
+    ) -> tuple[bytes, int]:
         if token_length == 0:
             return b"", current_index
 
