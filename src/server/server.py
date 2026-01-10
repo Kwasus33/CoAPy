@@ -108,13 +108,14 @@ class CoAPServer:
                     msg = self._prep_response(msg)
                     response: bytes = self._codec.encode(msg)
 
+                    self._sock.sendto(response, addr)
+                    logger.info(f"Encoded server response: {msg} sent to {addr}")
+                    
                 except CoAPBaseException as e:
                     logger.error(f"Malformed packet from {addr}: {e}")
                 except Exception as e:
                     logger.error(f"Codec critical error: {e}")
 
-                self._sock.sendto(response, addr)
-                logger.info(f"Encoded server response: {msg} sent to {addr}")
 
             except socket.timeout:
                 continue
