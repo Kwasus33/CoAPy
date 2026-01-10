@@ -46,6 +46,7 @@ Widzimy na nim następującą sekwencję:
 
 ![](screenshots/comm_client_side.png)
 
+
 Po stronie serwera z kolei pojawiły się logi potwierdzające poprawny przebieg przetwarzania odebranego od klienta żądania:
 
 1. Inicjalizacja serwera oraz nasłuchiwanie na porcie `5683`.
@@ -54,6 +55,18 @@ Po stronie serwera z kolei pojawiły się logi potwierdzające poprawny przebieg
 4. Wygenerowanie odpowiedzi typu `ACK` oraz jej wysłanie w kierunku klienta.
 
 ![](screenshots/comm_server_side.png)
+
+Poza metodą GET serwer obsługuje także pozostałe metody wchodzące w skład CRUD. Poniższe logi prezentują scenariusz testowy integracji:
+1. `POST`: Utworzenie zasobu temperatury - 30 °C.
+2. `GET`: Odczyt wartości.
+3. `PUT`: Aktualizacja wartości do 25 °C.
+
+![](screenshots/comm_lifecycle.png)
+
+
+Zaimplementowano także obsługę metody `DELETE`, po otrzymaniu żądania zasób jest usuwany z pamięci:
+
+![](screenshots/comm_delete.png)
 
 ### 2. Obsługa błędów
 
