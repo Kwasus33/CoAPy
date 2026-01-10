@@ -122,7 +122,7 @@ class CoAPServer:
         signal.signal(signal.SIGINT, self._handle_signal) 
         signal.signal(signal.SIGTERM, self._handle_signal)
 
-    def _handle_signal(self, signum: int, _frame: FrameType]) -> None:
+    def _handle_signal(self, signum: int, _frame: FrameType | None) -> None:
         """
         Logs the signal then shuts down the server.
         """
