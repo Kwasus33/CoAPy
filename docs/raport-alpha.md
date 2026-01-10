@@ -22,12 +22,12 @@
     ```
 
 ### C. Testy i weryfikacja
-Testy jednostkowe oraz klient testowy równiez obsługiwane są przez `Makefile`:
-- uruchomienie testów:
+Testy jednostkowe oraz klient testowy również obsługiwane są przez `Makefile`:
+- Uruchomienie testów:
     ```bash
     make test
     ```
-- uruchomienie klienta testowego:
+- Uruchomienie klienta testowego:
     ```bash
     make run-client
     ```
@@ -50,7 +50,7 @@ Po stronie serwera z kolei pojawiły się logi potwierdzające poprawny przebieg
 
 1. Inicjalizacja serwera oraz nasłuchiwanie na porcie `5683`.
 2. Odbiór 23 bajtów od klienta.
-3. Dekodowanie otrzymanych danych, prawidłowe odczytanie metody `GET` oraz nagłówku `CON` (wymagającego odesłania potwierdzenia).
+3. Dekodowanie otrzymanych danych, prawidłowe odczytanie metody `GET` oraz nagłówka `CON` (wymagającego odesłania potwierdzenia).
 4. Wygenerowanie odpowiedzi typu `ACK` oraz jej wysłanie w kierunku klienta.
 
 ![](screenshots/comm_server_side.png)
@@ -59,8 +59,8 @@ Po stronie serwera z kolei pojawiły się logi potwierdzające poprawny przebieg
 
 Serwer został przetestowany pod kątem odporności na niepoprawne pakiety. Poniższy zrzut ekranu przedstawia reakcję na błąd przetwarzania w warstwie kodeka.
 
-1. Wystąpienie krytycznego błędu zostaje przechwycone i zanotowane jako `ERROR`
-2. Proces serwera nie kończy działania. Zachowuje ciągłość działania co widać na przykładzie natychmiastowej i poprawnej obsługi kolejnego pakietu.
+1. Wystąpienie krytycznego błędu zostaje przechwycone i zanotowane jako `ERROR`.
+2. Proces serwera nie kończy działania. Zachowuje ciągłość działania, co widać na przykładzie natychmiastowej i poprawnej obsługi kolejnego pakietu.
 
 ![](screenshots/server_error_handling2.png)
 
