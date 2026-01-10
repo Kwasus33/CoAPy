@@ -13,6 +13,8 @@ from src.datagram.codec import (
     CoAPCodec,
     CoAPMessage,
     CoAPMethod,
+    CoAPHeaderInfo,
+    CoAPType,
 )
 from src.datagram.decorators import trap_socket_errors
 
@@ -133,7 +135,11 @@ class CoAPServer:
         Docstring for _prep_response
         """
         path = self._extract_path(msg)
+
         resource: Resource = self._router.resolve(path)
+        if not resource:
+            return self._handle_invalid_request(msg, 132, "Not Found")
+
         method = CoAPMethod(msg.code)
 
         if method is CoAPMethod.GET:
@@ -145,7 +151,7 @@ class CoAPServer:
         if method is CoAPMethod.DELETE:
             return resource.handle_delete(msg)
 
-        return self._handle_bad_request()
+        return self._handle_invalid_request(msg, 133, "Method Not Allowed")
 
     def _extract_path(self, msg: CoAPMessage) -> str:
         """
@@ -168,4 +174,16 @@ class CoAPServer:
         logger.info(f"Got signal {signum}. Stopping the server...")
         self.stop()
 
-    def _handle_bad_request(self): ...
+    def _handle_invalid_request(self, msg: CoAPMessage, code: int, payload: str):
+        header_info = CoAPHeaderInfo(
+            version=msg.header_info.version,
+            message_type=CoAPType.ACK,
+            token_length=msg.header_info.token_length,
+        )
+        return CoAPMessage(
+            header_info=header_info,
+            code=code,
+            message_id=msg.message_id,
+            token=msg.token,
+            payload=payload.encode("utf-8"),
+        )
