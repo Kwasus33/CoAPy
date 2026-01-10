@@ -17,10 +17,8 @@ class OptionHandler:
     """
 
     def extract(
-            self,
-            data: bytes,
-            current_index: int = 0
-        ) -> Tuple[defaultdict[int, List[bytes]], int]:
+        self, data: bytes, current_index: int = 0
+    ) -> Tuple[defaultdict[int, List[bytes]], int]:
         """
         Extracts options from raw data stream into dict of options.
         Returns tuple of mentioned dict and new cursor position.
@@ -40,7 +38,7 @@ class OptionHandler:
 
             delta, length = self._encode_byte(byte)
             cursor += 1
-            
+
             # extended delta
             new_delta, cursor = self._read_extended_value(delta, data, cursor)
 
@@ -51,18 +49,18 @@ class OptionHandler:
 
             end_value_index = cursor + new_length
             if len(data) < end_value_index:
-                raise PacketLengthError(f"Option value truncated for opt no {delta_sum}")
-            
+                raise PacketLengthError(
+                    f"Option value truncated for opt no {delta_sum}"
+                )
+
             option_value = data[cursor:end_value_index]
             option_bytes[delta_sum].append(option_value)
 
             cursor = end_value_index
-        
+
         return dict(option_bytes), cursor
-    
-    def pack(
-            self, options: Dict[int, List[bytes]]
-        ) -> bytes:
+
+    def pack(self, options: Dict[int, List[bytes]]) -> bytes:
         """
         Packs options into bytes using delta encoding.
         Options are sorted by option number before, so delta is positive.
@@ -71,10 +69,10 @@ class OptionHandler:
         3. encode delta and length into header + potential extended bytes
         4. append option value
         """
-        
-        if not options: 
-            return b''
-    
+
+        if not options:
+            return b""
+
         buffer = bytearray()
         last_option_num = 0
 
@@ -85,7 +83,7 @@ class OptionHandler:
 
             for value in values:
                 delta = option_num - last_option_num
-                
+
                 header_byte, delta_bytes = self._encode_field_value(delta)
                 length_byte, length_bytes = self._encode_field_value(len(value))
 
@@ -101,11 +99,8 @@ class OptionHandler:
         return bytes(buffer)
 
     def _read_extended_value(
-            self,
-            initial_value: int,
-            data: bytes,
-            cursor: int
-        ) -> Tuple[int, int]:  
+        self, initial_value: int, data: bytes, cursor: int
+    ) -> Tuple[int, int]:
         """
         Handles 13 and 14 extended values logic.
         """
@@ -115,18 +110,18 @@ class OptionHandler:
                 raise PacketLengthError("Truncated extended option (13)")
             extended_value = data[cursor] + 13
             return extended_value, cursor + 1
-        
+
         if initial_value == 14:
             if cursor + 1 >= len(data):
                 raise PacketLengthError("Truncated extended option (14)")
-            extended_value = struct.unpack("!H", data[cursor:cursor + 2])[0] + 269
+            extended_value = struct.unpack("!H", data[cursor : cursor + 2])[0] + 269
             return extended_value, cursor + 2
 
         if initial_value == 15:
             raise DeltaEncodingError("Option 15 is reserved for payload marker")
 
         return initial_value, cursor
-    
+
     def _encode_field_value(self, value: int) -> Tuple[int, bytes]:
         """
         Helper to calculate how many extended bytes we need for delta/length.
@@ -138,12 +133,12 @@ class OptionHandler:
         """
         if value < 13:
             # value fits in 4 bits -> stored directly in header
-            return value, b''
-        
+            return value, b""
+
         elif value < 269:
             # use 1 extra byte
             return 13, struct.pack("!B", value - 13)
-        
+
         elif value <= 65804:
             # use 2 extra bytes
             return 14, struct.pack("!H", value - 269)
@@ -159,7 +154,9 @@ class OptionHandler:
         return self._encode_delta(byte), self._encode_length(byte)
 
     @bit_field(shift=4, mask=0x0F)
-    def _encode_delta(self, byte: int) -> int: pass
+    def _encode_delta(self, byte: int) -> int:
+        pass
 
     @bit_field(shift=0, mask=0x0F)
-    def _encode_length(self, byte: int) -> int: pass
+    def _encode_length(self, byte: int) -> int:
+        pass

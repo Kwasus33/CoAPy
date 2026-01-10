@@ -22,7 +22,7 @@ class CoAPServer:
         ) -> None:
         self._host: str = host
         self._port: int = port
-        self._sock: Optional[socket.socket] = None
+        self._sock: socket.socket | None = None
         self._running: bool = False
 
         self._codec = CoAPCodec()
@@ -49,9 +49,9 @@ class CoAPServer:
     
     def __exit__(
             self,
-            _exec_type: Optional[type[BaseException]],
-            _exec_val: Optional[BaseException],
-            _exec_tb: Optional[TracebackType]
+            _exec_type: type[BaseException] | None,
+            _exec_val: BaseException | None,
+            _exec_tb: TracebackType | None
         ) -> None:
         self.stop()
 
@@ -122,7 +122,7 @@ class CoAPServer:
         signal.signal(signal.SIGINT, self._handle_signal) 
         signal.signal(signal.SIGTERM, self._handle_signal)
 
-    def _handle_signal(self, signum: int, _frame: Optional[FrameType]) -> None:
+    def _handle_signal(self, signum: int, _frame: FrameType]) -> None:
         """
         Logs the signal then shuts down the server.
         """
