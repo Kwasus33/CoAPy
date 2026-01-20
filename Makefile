@@ -42,6 +42,14 @@ run-client:
 	uv run python tests/integration/client_script_not_found.py
 	uv run python tests/integration/client_script_method_not_allowed.py
 
+.PHONY: run-client-get
+run-client-get:
+	uv run python -m tests.integration.client_script_get
+
+.PHONY: run-client-post
+run-client-post:
+	uv run python -m tests.integration.client_script_post
+
 # --- Quality Control ---
 
 .PHONY: lint
