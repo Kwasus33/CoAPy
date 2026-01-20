@@ -1,4 +1,5 @@
 from types import FrameType, TracebackType
+from concurrent.futures import ThreadPoolExecutor, Future
 import socket
 import signal
 
@@ -29,14 +30,17 @@ class CoAPServer:
         self,
         host: str = LOCALHOST,
         port: int = COAP_PORT,
+        max_workers: int = 5,
     ) -> None:
         self._host: str = host
         self._port: int = port
         self._sock: socket.socket | None = None
         self._running: bool = False
+        self._max_workers: int = max_workers
 
         self._codec = CoAPCodec()
         self._router = Router()
+        self._executor: ThreadPoolExecutor | None = None
 
     @trap_socket_errors
     def start(self) -> None:
@@ -45,9 +49,12 @@ class CoAPServer:
         """
         self._sock = self._create_socket()
         self._sock.bind((self._host, self._port))
+        self._executor = ThreadPoolExecutor(max_workers=self._max_workers)
 
         self._running = True
-        logger.info(f"CoAP Server listening on {self._host}:{self._port}")
+        logger.info(
+            f"CoAP Server listening on {self._host}:{self._port} with {self._max_workers} workers"
+        )
 
         self._register_signals()
         self._loop()
@@ -72,6 +79,12 @@ class CoAPServer:
         """
         if self._running:
             self._running = False
+
+            if self._executor:
+                logger.info("Shutting down thread pool...")
+                self._executor.shutdown(wait=True, cancel_futures=False)
+                self._executor = None
+
             if self._sock:
                 try:
                     self._sock.close()
@@ -92,9 +105,10 @@ class CoAPServer:
         Main event loop for receiving and processing packets.
         Receives raw data, sends it to codec for parsing.
         """
+
         while self._running:
             try:
-                if self._sock is None:
+                if self._sock is None or self._executor is None:
                     break
 
                 data: bytes
@@ -103,32 +117,47 @@ class CoAPServer:
 
                 logger.debug(f"Received {len(data)} bytes from {addr}")
 
-                try:
-                    msg: CoAPMessage = self._codec.decode(data)
-                    logger.info(f"Parsed: {msg} from {addr}")
+                future: Future = self._executor.submit(self._handle_request, data, addr)
 
-                    msg = self._prep_response(msg)
-                    response: bytes = self._codec.encode(msg)
+                try:
+                    response, response_msg = future.result()
+                    self._sock.sendto(response, addr)
+                    logger.info(
+                        f"Encoded server response: {response_msg} sent to {addr}"
+                    )
 
                 except CoAPBaseException as e:
                     logger.error(f"Malformed packet from {addr}: {e}")
+
                 except Exception as e:
-                    logger.error(f"Codec critical error: {e}")
+                    logger.exception(f"Error handling request from {addr}: {e}")
 
-                self._sock.sendto(response, addr)
-                logger.info(f"Encoded server response: {msg} sent to {addr}")
-
-            except socket.timeout:
+            except socket.timeout as e:
+                logger.debug(f"Socket timeout occured: {e}")
                 continue
 
             except OSError as e:
                 if not self._running:
                     break
-
                 logger.error(f"Socket error occurred: {e}")
 
             except Exception as e:
                 logger.exception(f"Unexpected error processing packet: {e}")
+
+    def _handle_request(
+        self, data: bytes, addr: tuple[str, int]
+    ) -> tuple[bytes, CoAPMessage]:
+        """
+        Handles CoAP request.
+        Parses, processes, and sends response.
+        """
+        msg: CoAPMessage = self._codec.decode(data)
+        logger.info(f"Parsed: {msg} from {addr}")
+
+        response_msg: CoAPMessage = self._prep_response(msg)
+        response: bytes = self._codec.encode(response_msg)
+
+        return response, response_msg
 
     def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
         """
