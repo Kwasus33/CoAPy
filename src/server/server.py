@@ -186,7 +186,7 @@ class CoAPServer:
         """
         path = self._extract_path(msg)
 
-        resource: Resource = self._router.resolve(path)
+        resource: Resource | None = self._router.resolve(path)
         if not resource:
             return self._handle_invalid_request(msg, 132, "Not Found")
 
