@@ -162,8 +162,7 @@ class CoAPServer:
         self, data: bytes, addr: tuple[str, int]
     ) -> tuple[bytes, CoAPMessage]:
         """
-        Handles CoAP request.
-        Parses, processes, and sends encoded response.
+        Processes incoming data, decodes it and prepares response bytes.
         """
         msg: CoAPMessage = self._codec.decode(data)
         logger.info(f"Parsed: {msg} from {addr}")
