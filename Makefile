@@ -50,6 +50,9 @@ run-client-get:
 run-client-post:
 	uv run python -m tests.integration.client_script_post
 
+.PHONY: stress-test
+stress-test:
+	uv run python -m tests.integration.stress_test
 # --- Quality Control ---
 
 .PHONY: lint
