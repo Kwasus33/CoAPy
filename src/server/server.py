@@ -14,7 +14,7 @@ from src.datagram.codec import (
 from src.datagram.decorators import trap_socket_errors
 from src.utils.constant import BUFFER_SIZE, COAP_PORT, LOCALHOST, SOCKET_TIMEOUT
 from src.utils.logger import logger
-
+from src.utils.exceptions import CoAPBaseException
 from .resources.resource import Resource
 from .router import Router
 
@@ -159,6 +159,10 @@ class CoAPServer:
                     self._sock.sendto(response, addr)
                 logger.info(f"Sent response: {response_msg} to {addr}")
 
+        except CoAPBaseException as e:
+            logger.error(f"CoAP error while sending response: {e}")
+        except OSError as e:
+            logger.error(f"System error while sending response: {e}")
         except Exception as e:
             logger.exception(f"Error sending response: {e}")
 
