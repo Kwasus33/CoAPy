@@ -1,0 +1,22 @@
+site_name: CoAP Protocol Implementation
+theme:
+  name: material
+  palette:
+    primary: teal
+    accent: purple
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [.]
+
+nav:
+  - Home: index.md
+  - Server:
+      - CoAP Server: reference/server.md
+      - Router & Resources: reference/resources.md
+  - Datagram Logic:
+      - Codec & Messages: reference/codec.md
+      - Options: reference/options.md

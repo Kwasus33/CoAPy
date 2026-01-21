@@ -1,0 +1,1 @@
+# Dokumentacja techniczna "CoAPy Server"
