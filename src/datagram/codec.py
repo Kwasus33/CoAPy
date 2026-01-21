@@ -1,20 +1,23 @@
-from enum import Enum
 import logging
 import struct
 from dataclasses import dataclass
+from enum import Enum
 from typing import Final
+
+from src.utils.constant import (
+    HEADER_SIZE,
+    MAX_TOKEN_LENGTH,
+    TOKEN_LENGTH_MASK,
+    TYPE_SHIFT,
+    VERSION_SHIFT,
+)
+from src.utils.constant import (
+    MARKER as _MARKER,
+)
+from src.utils.exceptions import HeaderTokenError, PacketLengthError
 
 from .decorators import bit_field
 from .options import OptionHandler
-from src.utils.exceptions import HeaderTokenError, PacketLengthError
-from src.utils.constant import (
-    MARKER as _MARKER,
-    HEADER_SIZE,
-    MAX_TOKEN_LENGTH,
-    VERSION_SHIFT,
-    TYPE_SHIFT,
-    TOKEN_LENGTH_MASK,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +88,9 @@ class CoAPMessage:
     payload: bytes = b""
 
     def __post_init__(self) -> None:
+        """
+        Set default options dict if not provided.
+        """
         if self.options is None:
             object.__setattr__(self, "options", {})
 
@@ -92,6 +98,9 @@ class CoAPMessage:
     # TODO: add codes handling for class 'Success: 2.XX', future improvements - Client Error: 4.XX, Server error: 5.XX
     @property
     def formatted_code(self) -> str:
+        """
+        Returns CoAP code in readable format.
+        """
         try:
             return CoAPMethod(self.code).name
         except ValueError:
@@ -103,6 +112,9 @@ class CoAPMessage:
         return f"{msg_class}.{msg_detail:02d}"
 
     def __str__(self) -> str:
+        """
+        Returns a readable and accessible string representation of the CoAP message for logs and debugging.
+        """
         token_str = f"0x{self.token.hex()}" if self.token else "None"
 
         msg_id_str = f"0x{self.message_id:04X}"
@@ -137,6 +149,9 @@ class HeaderInfoFactory:
     """
 
     def extract(self, data: bytes) -> CoAPHeaderInfo:
+        """
+        Extracts CoAP header info from raw data bytes.
+        """
         if len(data) < 1:
             logger.error("Data too short to extract CoAP header. :c")
             raise ValueError("Data too short to extract CoAP header.")
@@ -157,10 +172,16 @@ class HeaderInfoFactory:
         error_msg="Unsupported CoAP version",
     )
     def _version(self, _byte: int) -> int:
+        """
+        Extracts CoAP version from the header byte using bitwise operations.
+        """
         pass
 
     @bit_field(shift=TYPE_SHIFT, mask=0x03)
     def _message_type(self, _byte: int) -> int:
+        """
+        Extracts CoAP message type from the header byte using bitwise operations.
+        """
         pass
 
     @bit_field(
@@ -170,6 +191,9 @@ class HeaderInfoFactory:
         error_msg="Invalid token length",
     )
     def _token_length(self, _byte: int) -> int:
+        """
+        Extracts token length from the header byte using bitwise operations.
+        """
         pass
 
 
@@ -179,6 +203,9 @@ class HeaderSerializer:
     """
 
     def serialize_first_byte(self, header: CoAPHeaderInfo) -> int:
+        """
+        Serializes CoAP header info into the first byte.
+        """
         if header.token_length > MAX_TOKEN_LENGTH:
             raise HeaderTokenError(f"Token too long: {header.token_length}")
 
@@ -198,6 +225,9 @@ class TokenHandler:
     def extract(
         self, data: bytes, token_length: int, current_index: int
     ) -> tuple[bytes, int]:
+        """
+        Extracts token from the data stream.
+        """
         if token_length == 0:
             return b"", current_index
 
