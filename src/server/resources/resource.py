@@ -72,7 +72,7 @@ class TemperatureResource(Resource):
         Return the current temperature value (2.05 Content).
         """
         # 010 00101 -> 2: Success, 5: Content -> 2.05 Content = 69
-        return self._respond(msg, 69, payload="Content: " + self.temp)
+        return self._respond(msg, 69, payload=f"Content: {self.temp}")
 
     def handle_post(self, msg: CoAPMessage):
         """
