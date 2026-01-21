@@ -1,6 +1,7 @@
 import signal
 import socket
 from concurrent.futures import Future, ThreadPoolExecutor
+from threading import Lock
 from types import FrameType, TracebackType
 
 from src.datagram.codec import (
@@ -12,9 +13,8 @@ from src.datagram.codec import (
 )
 from src.datagram.decorators import trap_socket_errors
 from src.utils.constant import BUFFER_SIZE, COAP_PORT, LOCALHOST, SOCKET_TIMEOUT
-from src.utils.exceptions import CoAPBaseException
 from src.utils.logger import logger
-
+from src.utils.exceptions import CoAPBaseException
 from .resources.resource import Resource
 from .router import Router
 
@@ -43,6 +43,7 @@ class CoAPServer:
         self._codec = CoAPCodec()
         self._router = Router()
         self._executor: ThreadPoolExecutor | None = None
+        self._send_lock: Lock = Lock()
 
     @trap_socket_errors
     def start(self) -> None:
@@ -132,19 +133,7 @@ class CoAPServer:
                 logger.debug(f"Received {len(data)} bytes from {addr}")
 
                 future: Future = self._executor.submit(self._handle_request, data, addr)
-
-                try:
-                    response, response_msg = future.result()
-                    self._sock.sendto(response, addr)
-                    logger.info(
-                        f"Encoded server response: {response_msg} sent to {addr}"
-                    )
-
-                except CoAPBaseException as e:
-                    logger.error(f"Malformed packet from {addr}: {e}")
-
-                except Exception as e:
-                    logger.exception(f"Error handling request from {addr}: {e}")
+                future.add_done_callback(self._send_response_callback)
 
             except socket.timeout as e:
                 logger.debug(f"Socket timeout occured: {e}")
@@ -158,9 +147,28 @@ class CoAPServer:
             except Exception as e:
                 logger.exception(f"Unexpected error processing packet: {e}")
 
+    def _send_response_callback(self, future: Future) -> None:
+        """
+        Callback to send response once the request handling is done.
+        """
+        try:
+            response, response_msg, addr = future.result()
+
+            if response and self._sock:
+                with self._send_lock:
+                    self._sock.sendto(response, addr)
+                logger.info(f"Sent response: {response_msg} to {addr}")
+
+        except CoAPBaseException as e:
+            logger.error(f"CoAP error while sending response: {e}")
+        except OSError as e:
+            logger.error(f"System error while sending response: {e}")
+        except Exception as e:
+            logger.exception(f"Error sending response: {e}")
+
     def _handle_request(
         self, data: bytes, addr: tuple[str, int]
-    ) -> tuple[bytes, CoAPMessage]:
+    ) -> tuple[bytes, CoAPMessage, tuple[str, int]]:
         """
         Processes incoming data, decodes it and prepares response bytes.
         """
@@ -170,7 +178,7 @@ class CoAPServer:
         response_msg: CoAPMessage = self._prep_response(msg)
         response: bytes = self._codec.encode(response_msg)
 
-        return response, response_msg
+        return response, response_msg, addr
 
     def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
         """
@@ -178,7 +186,7 @@ class CoAPServer:
         """
         path = self._extract_path(msg)
 
-        resource: Resource = self._router.resolve(path)
+        resource: Resource | None = self._router.resolve(path)
         if not resource:
             return self._handle_invalid_request(msg, 132, "Not Found")
 
