@@ -1,9 +1,10 @@
 import struct
 from collections import defaultdict
 
-from .decorators import bit_field
 from src.utils.constant import MARKER
 from src.utils.exceptions import DeltaEncodingError, PacketLengthError
+
+from .decorators import bit_field
 
 
 class OptionHandler:
@@ -154,8 +155,14 @@ class OptionHandler:
 
     @bit_field(shift=4, mask=0x0F)
     def _encode_delta(self, byte: int) -> int:
+        """
+        Uses bitwise operations to extract delta from header byte.
+        """
         pass
 
     @bit_field(shift=0, mask=0x0F)
     def _encode_length(self, byte: int) -> int:
+        """
+        Uses bitwise operations to extract length from header byte.
+        """
         pass

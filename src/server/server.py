@@ -1,23 +1,22 @@
-from types import FrameType, TracebackType
-from concurrent.futures import ThreadPoolExecutor, Future
-import socket
 import signal
-
-from .router import Router
-from .resources.resource import Resource
-
-from src.utils.constant import LOCALHOST, COAP_PORT, BUFFER_SIZE, SOCKET_TIMEOUT
-from src.utils.exceptions import CoAPBaseException
-from src.utils.logger import logger
+import socket
+from concurrent.futures import Future, ThreadPoolExecutor
+from types import FrameType, TracebackType
 
 from src.datagram.codec import (
     CoAPCodec,
+    CoAPHeaderInfo,
     CoAPMessage,
     CoAPMethod,
-    CoAPHeaderInfo,
     CoAPType,
 )
 from src.datagram.decorators import trap_socket_errors
+from src.utils.constant import BUFFER_SIZE, COAP_PORT, LOCALHOST, SOCKET_TIMEOUT
+from src.utils.exceptions import CoAPBaseException
+from src.utils.logger import logger
+
+from .resources.resource import Resource
+from .router import Router
 
 
 class CoAPServer:
@@ -32,6 +31,9 @@ class CoAPServer:
         port: int = COAP_PORT,
         max_workers: int = 5,
     ) -> None:
+        """
+        Initializes CoAP server instance on the specified host and port with a thread pool.
+        """
         self._host: str = host
         self._port: int = port
         self._sock: socket.socket | None = None
@@ -45,7 +47,11 @@ class CoAPServer:
     @trap_socket_errors
     def start(self) -> None:
         """
-        Binds socket, starts main loop.
+        Starts CoAP server's main loop.
+
+        Initializes the UDP socket and binds it to the specified host and port.
+
+        Creates a thread pool for handling requests concurrently.
         """
         self._sock = self._create_socket()
         self._sock.bind((self._host, self._port))
@@ -61,7 +67,7 @@ class CoAPServer:
 
     def __enter__(self) -> "CoAPServer":
         """
-        Helper for 'with' usage.
+        Enables use of the server as a context manager (support for 'with' statement).
         """
         return self
 
@@ -71,11 +77,16 @@ class CoAPServer:
         _exec_val: BaseException | None,
         _exec_tb: TracebackType | None,
     ) -> None:
+        """
+        Handles exiting from the context manager.
+
+        Makes sure to stop the server and clean up resources.
+        """
         self.stop()
 
     def stop(self) -> None:
         """
-        Stops the server, closes socket.
+        Stops the server, closes the socket and shuts down the thread pool.
         """
         if self._running:
             self._running = False
@@ -95,6 +106,9 @@ class CoAPServer:
                 logger.info("Socket closed.")
 
     def _create_socket(self) -> socket.socket:
+        """
+        Creates and returns a UDP socket configured for the server.
+        """
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.settimeout(SOCKET_TIMEOUT)
@@ -148,8 +162,7 @@ class CoAPServer:
         self, data: bytes, addr: tuple[str, int]
     ) -> tuple[bytes, CoAPMessage]:
         """
-        Handles CoAP request.
-        Parses, processes, and sends response.
+        Processes incoming data, decodes it and prepares response bytes.
         """
         msg: CoAPMessage = self._codec.decode(data)
         logger.info(f"Parsed: {msg} from {addr}")
@@ -161,7 +174,7 @@ class CoAPServer:
 
     def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
         """
-        Docstring for _prep_response
+        Prepares CoAP response meessage based on the request.
         """
         path = self._extract_path(msg)
 
@@ -184,7 +197,7 @@ class CoAPServer:
 
     def _extract_path(self, msg: CoAPMessage) -> str:
         """
-        Docstring for _extract_path
+        Extracts and returns request path from CoAP options.
         """
         parts = msg.options.get(11, [])
         return "/" + "/".join(p.decode("utf-8") for p in parts)
@@ -204,6 +217,9 @@ class CoAPServer:
         self.stop()
 
     def _handle_invalid_request(self, msg: CoAPMessage, code: int, payload: str):
+        """
+        Generates a CoAP error response message.
+        """
         header_info = CoAPHeaderInfo(
             version=msg.header_info.version,
             message_type=CoAPType.ACK,
