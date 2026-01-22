@@ -24,3 +24,12 @@ MAX_TOKEN_LENGTH: Final[int] = 8
 
 # Payload marker
 MARKER: Final[bytes] = b"\xff"
+
+# Initial timeout in seconds for CON message acknowledgment
+ACK_TIMEOUT: Final[float] = 2.0
+
+# Multiplier for initial timeout randomization
+ACK_RANDOM_FACTOR: Final[float] = 1.5
+
+# Maximum number of retransmission attempts
+MAX_RETRANSMIT: Final[int] = 4
