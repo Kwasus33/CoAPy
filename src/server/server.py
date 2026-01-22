@@ -51,7 +51,6 @@ class CoAPServer:
         self,
         host: str = LOCALHOST,
         port: int = COAP_PORT,
-        max_workers: int = 5,
     ) -> None:
         """
         Initializes CoAP server instance on the specified host and port.
@@ -60,9 +59,6 @@ class CoAPServer:
         self._port: int = port
         self._stop_event = asyncio.Event()
         self._transport: asyncio.DatagramTransport | None = None
-
-        self._executor = None
-        self._sock = None
 
         self._codec = CoAPCodec()
         self._router = Router()
