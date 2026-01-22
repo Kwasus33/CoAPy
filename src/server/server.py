@@ -1,7 +1,9 @@
 import signal
 import socket
-from concurrent.futures import Future, ThreadPoolExecutor
+import select
+from concurrent.futures import ThreadPoolExecutor
 from types import FrameType, TracebackType
+from typing import Tuple
 
 from src.datagram.codec import (
     CoAPCodec,
@@ -11,7 +13,12 @@ from src.datagram.codec import (
     CoAPType,
 )
 from src.datagram.decorators import trap_socket_errors
-from src.utils.constant import BUFFER_SIZE, COAP_PORT, LOCALHOST, SOCKET_TIMEOUT
+from src.utils.constant import (
+    BUFFER_SIZE,
+    COAP_PORT,
+    LOCALHOST,
+    SOCKET_TIMEOUT
+)
 from src.utils.exceptions import CoAPBaseException
 from src.utils.logger import logger
 
@@ -116,48 +123,56 @@ class CoAPServer:
 
     def _loop(self) -> None:
         """
-        Main event loop for receiving and processing packets.
+        Main event loop for receiving and processing packets using select.
         Receives raw data, sends it to codec for parsing.
         """
+        logger.info("Entering main loop (select-based)...")
 
         while self._running:
             try:
                 if self._sock is None or self._executor is None:
                     break
 
-                data: bytes
-                addr: tuple[str, int]
-                data, addr = self._sock.recvfrom(BUFFER_SIZE)
+                ready_to_read, _, _ = select.select([self._sock], [], [], 1.0)
 
-                logger.debug(f"Received {len(data)} bytes from {addr}")
+                if self._sock in ready_to_read:
+                    try:
+                        data: bytes
+                        addr: tuple[str, int]
+                        data, addr = self._sock.recvfrom(BUFFER_SIZE)
 
-                future: Future = self._executor.submit(self._handle_request, data, addr)
+                        logger.debug(f"Received {len(data)} bytes from {addr}")
 
-                try:
-                    response, response_msg, msg = future.result()
+                        self._executor.submit(self._process_request, data, addr)
 
-                    if msg.header_info.type is CoAPType.CON:
-                        self._sock.sendto(response, addr)
-                        logger.info(
-                            f"Encoded server response: {response_msg} sent to {addr}"
-                        )
-                    if msg.header_info.type is CoAPType.NON:
-                        logger.info(f"Encoded server response: {response_msg}")
-
-                except Exception as e:
-                    logger.exception(f"Error handling request from {addr}: {e}")
-
-            except socket.timeout as e:
-                # logger.debug(f"Socket timeout occured: {e}")
-                continue
+                    except OSError as e:
+                        logger.error(f"Error reading from socket: {e}")
 
             except OSError as e:
                 if not self._running:
                     break
-                logger.error(f"Socket error occurred: {e}")
-
+                logger.error(f"Select loop error: {e}")
             except Exception as e:
-                logger.exception(f"Unexpected error processing packet: {e}")
+                logger.exception(f"Unexpected error in loop: {e}")
+
+    def _process_request(self, data: bytes, addr: Tuple[int, str]) -> None:
+        """
+        Processes the request and sends the response inside the worker thread.
+        """
+        try:
+            response, response_msg, msg = self._handle_request(data, addr)
+
+            if msg.header_info.type is CoAPType.CON:
+                if self._sock:
+                    self._sock.sendto(response, addr)
+                    logger.info(
+                        f"Encoded server response: {response_msg} sent to {addr}"
+                    )
+            if msg.header_info.type is CoAPType.NON:
+                logger.info(f"Encoded server response: {response_msg}")
+
+        except Exception as e:
+            logger.exception(f"Error handling request from {addr}: {e}")
 
     def _handle_request(
         self, data: bytes, addr: tuple[str, int]
