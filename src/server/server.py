@@ -190,7 +190,7 @@ class CoAPServer:
             res = self._codec.encode(response)
             logger.info(f"Encoded server response: {response}")
 
-            if msg.header_info.message_type is CoAPType.CON:
+            if msg.header_info.message_type is not CoAPType.NON:
                 self._reliability.send_message(self._sock, res, response, addr)
 
             self._reliability.cache_response(addr, msg, res)
