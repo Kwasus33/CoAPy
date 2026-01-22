@@ -1,5 +1,6 @@
 import asyncio
 import signal
+from types import TracebackType
 
 from src.datagram.codec import (
     CoAPCodec,
@@ -78,15 +79,32 @@ class CoAPServer:
             lambda: CoAPServerProtocol(self), local_addr=(self._host, self._port)
         )
 
-        logger.info(
-            f"CoAP Server listening on {self._host}:{self._port} (asyncio transition)"
-        )
+        logger.info(f"CoAP Server listening on {self._host}:{self._port}")
         self._register_signals(loop)
 
         await self._stop_event.wait()
-        await self.stop()
+        self.stop()
 
-    async def stop(self) -> None:
+    def __enter__(self) -> "CoAPServer":
+        """
+        Enables use of the server as a context manager (support for 'with' statement).
+        """
+        return self
+
+    def __exit__(
+        self,
+        _exec_type: type[BaseException] | None,
+        _exec_val: BaseException | None,
+        _exec_tb: TracebackType | None,
+    ) -> None:
+        """
+        Handles exiting from the context manager.
+
+        Makes sure to stop the server and clean up resources.
+        """
+        self.stop()
+
+    def stop(self) -> None:
         """
         Stops the server, closes the socket and shuts down the thread pool.
         """
