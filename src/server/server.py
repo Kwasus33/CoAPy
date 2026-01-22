@@ -1,8 +1,7 @@
 import signal
 import socket
 import asyncio
-from concurrent.futures import Future, ThreadPoolExecutor
-from threading import Lock
+from concurrent.futures import Future
 from types import FrameType, TracebackType
 
 from src.datagram.codec import (
@@ -12,12 +11,24 @@ from src.datagram.codec import (
     CoAPMethod,
     CoAPType,
 )
-from src.datagram.decorators import trap_socket_errors
 from src.utils.constant import BUFFER_SIZE, COAP_PORT, LOCALHOST, SOCKET_TIMEOUT
 from src.utils.logger import logger
 from src.utils.exceptions import CoAPBaseException
 from .resources.resource import Resource
 from .router import Router
+
+
+class CoAPServerProtocol(asyncio.DatagramProtocol):
+    def __init__(self, server: "CoAPServer") -> None:
+        self.server = server
+        self.transport: asyncio.DatagramTransport | None = None
+
+    def connection_made(self, transport: asyncio.DatagramTransport) -> None:
+        self.transport = transport
+
+    def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
+        if self.transport:
+            asyncio.create_task(self.server.process_request(data, addr, self.transport))
 
 
 class CoAPServer:
@@ -37,35 +48,33 @@ class CoAPServer:
         """
         self._host: str = host
         self._port: int = port
-        self._sock: socket.socket | None = None
-        self._running: bool = False
-        self._max_workers: int = max_workers
+        self._stop_event = asyncio.Event()
+        self._transport: asyncio.DatagramTransport | None = None
+
+        self._executor = None
+        self._sock = None
 
         self._codec = CoAPCodec()
         self._router = Router()
-        self._executor: ThreadPoolExecutor | None = None
-        self._send_lock: Lock = Lock()
+        self._send_lock = asyncio.Lock()
 
-    @trap_socket_errors
-    def start(self) -> None:
+    async def start(self) -> None:
         """
         Starts CoAP server's main loop.
-
-        Initializes the UDP socket and binds it to the specified host and port.
-
-        Creates a thread pool for handling requests concurrently.
         """
-        self._sock = self._create_socket()
-        self._sock.bind((self._host, self._port))
-        self._executor = ThreadPoolExecutor(max_workers=self._max_workers)
+        loop = asyncio.get_running_loop()
 
-        self._running = True
-        logger.info(
-            f"CoAP Server listening on {self._host}:{self._port} with {self._max_workers} workers"
+        self._transport, _ = await loop.create_datagram_endpoint(
+            lambda: CoAPServerProtocol(self), local_addr=(self._host, self._port)
         )
 
-        self._register_signals()
-        self._loop()
+        logger.info(
+            f"CoAP Server listening on {self._host}:{self._port} (asyncio transition)"
+        )
+        self._register_signals(loop)
+
+        await self._stop_event.wait()
+        await self.stop()
 
     def __enter__(self) -> "CoAPServer":
         """
