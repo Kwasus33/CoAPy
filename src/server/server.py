@@ -1,7 +1,5 @@
-import signal
 import asyncio
-from concurrent.futures import Future
-from types import FrameType, TracebackType
+import signal
 
 from src.datagram.codec import (
     CoAPCodec,
@@ -65,7 +63,6 @@ class CoAPServer:
 
         self._executor = None
         self._sock = None
-        self._running = False
 
         self._codec = CoAPCodec()
         self._router = Router()
@@ -84,30 +81,10 @@ class CoAPServer:
         logger.info(
             f"CoAP Server listening on {self._host}:{self._port} (asyncio transition)"
         )
-
         self._register_signals(loop)
 
         await self._stop_event.wait()
         await self.stop()
-
-    def __enter__(self) -> "CoAPServer":
-        """
-        Enables use of the server as a context manager (support for 'with' statement).
-        """
-        return self
-
-    def __exit__(
-        self,
-        _exec_type: type[BaseException] | None,
-        _exec_val: BaseException | None,
-        _exec_tb: TracebackType | None,
-    ) -> None:
-        """
-        Handles exiting from the context manager.
-
-        Makes sure to stop the server and clean up resources.
-        """
-        self._stop_event.set()
 
     async def stop(self) -> None:
         """
@@ -119,12 +96,7 @@ class CoAPServer:
         if self._transport:
             self._transport.close()
             self._transport = None
-
-        if self._sock:
-            self._sock.close()
-            self._sock = None
-
-        logger.info("Server stopped.")
+            logger.info("Server stopped.")
 
     async def process_request(
         self, data: bytes, addr: tuple[str, int], transport: asyncio.DatagramTransport
@@ -170,39 +142,6 @@ class CoAPServer:
 
         return self._handle_invalid_request(msg, 133, "Method Not Allowed")
 
-    def _send_response_callback(self, future: Future) -> None:
-        """
-        Callback to send response once the request handling is done.
-        """
-        try:
-            response, response_msg, addr = future.result()
-
-            if response and self._sock:
-                with self._send_lock:
-                    self._sock.sendto(response, addr)
-                logger.info(f"Sent response: {response_msg} to {addr}")
-
-        except CoAPBaseException as e:
-            logger.error(f"CoAP error while sending response: {e}")
-        except OSError as e:
-            logger.error(f"System error while sending response: {e}")
-        except Exception as e:
-            logger.exception(f"Error sending response: {e}")
-
-    def _handle_request(
-        self, data: bytes, addr: tuple[str, int]
-    ) -> tuple[bytes, CoAPMessage, tuple[str, int]]:
-        """
-        Processes incoming data, decodes it and prepares response bytes.
-        """
-        msg: CoAPMessage = self._codec.decode(data)
-        logger.info(f"Parsed: {msg} from {addr}")
-
-        response_msg: CoAPMessage = self._prep_response(msg)
-        response: bytes = self._codec.encode(response_msg)
-
-        return response, response_msg, addr
-
     def _extract_path(self, msg: CoAPMessage) -> str:
         """
         Extracts and returns request path from CoAP options.
@@ -215,9 +154,11 @@ class CoAPServer:
         Registers common shutdown signals.
         """
         for sig in (signal.SIGINT, signal.SIGTERM):
-            loop.add_signal_handler(sig, lambda: self._stop_event.set())
+            loop.add_signal_handler(
+                sig, lambda: asyncio.create_task(self._handle_signal(sig))
+            )
 
-    def _handle_signal(self, signum: int, _frame: FrameType | None) -> None:
+    async def _handle_signal(self, signum: int) -> None:
         """
         Logs the signal then shuts down the server.
         """
