@@ -129,8 +129,6 @@ class CoAPServer:
         Main event loop for receiving and processing packets using select.
         Receives raw data, sends it to codec for parsing.
         """
-        logger.info("Entering main loop...")
-
         while self._running:
             try:
                 if self._sock is None or self._executor is None:
