@@ -11,25 +11,25 @@ class Resource:
 
     path: str
 
-    def handle_get(self, _msg: CoAPMessage) -> CoAPMessage:
+    async def handle_get(self, _msg: CoAPMessage) -> CoAPMessage:
         """
         Handles GET request, should be overridden.
         """
         raise NotImplementedError
 
-    def handle_post(self, _msg: CoAPMessage) -> CoAPMessage:
+    async def handle_post(self, _msg: CoAPMessage) -> CoAPMessage:
         """
         Handles POST request, should be overridden.
         """
         raise NotImplementedError
 
-    def handle_put(self, _msg: CoAPMessage) -> CoAPMessage:
+    async def handle_put(self, _msg: CoAPMessage) -> CoAPMessage:
         """
         Handles PUT request, should be overridden.
         """
         raise NotImplementedError
 
-    def handle_delete(self, _msg: CoAPMessage) -> CoAPMessage:
+    async def handle_delete(self, _msg: CoAPMessage) -> CoAPMessage:
         """
         Handles DELETE request, should be overridden.
         """
@@ -67,14 +67,14 @@ class TemperatureResource(Resource):
         """
         self.temp: str = "Not defined"
 
-    def handle_get(self, msg: CoAPMessage):
+    async def handle_get(self, msg: CoAPMessage):
         """
         Return the current temperature value (2.05 Content).
         """
         # 010 00101 -> 2: Success, 5: Content -> 2.05 Content = 69
         return self._respond(msg, 69, payload=f"Content: {self.temp}")
 
-    def handle_post(self, msg: CoAPMessage):
+    async def handle_post(self, msg: CoAPMessage):
         """
         Set the temperature value (2.01 Created).
         """
@@ -84,7 +84,7 @@ class TemperatureResource(Resource):
         self.temp = msg.payload.decode("utf-8")
         return self._respond(msg, 65, payload="Created")
 
-    def handle_put(self, msg: CoAPMessage):
+    async def handle_put(self, msg: CoAPMessage):
         """
         Updates the temperature value (2.04 Changed).
         """
@@ -92,7 +92,7 @@ class TemperatureResource(Resource):
         self.temp = msg.payload.decode("utf-8")
         return self._respond(msg, 68, "Changed")
 
-    def handle_delete(self, msg: CoAPMessage):
+    async def handle_delete(self, msg: CoAPMessage):
         """
         Deletes the temperature value (2.02 Deleted).
         """
