@@ -235,29 +235,6 @@ class CoAPServer:
 
         return response, response_msg, addr
 
-    def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
-        """
-        Prepares CoAP response meessage based on the request.
-        """
-        path = self._extract_path(msg)
-
-        resource: Resource | None = self._router.resolve(path)
-        if not resource:
-            return self._handle_invalid_request(msg, 132, "Not Found")
-
-        method = CoAPMethod(msg.code)
-
-        if method is CoAPMethod.GET:
-            return resource.handle_get(msg)
-        if method is CoAPMethod.POST:
-            return resource.handle_post(msg)
-        if method is CoAPMethod.PUT:
-            return resource.handle_put(msg)
-        if method is CoAPMethod.DELETE:
-            return resource.handle_delete(msg)
-
-        return self._handle_invalid_request(msg, 133, "Method Not Allowed")
-
     def _extract_path(self, msg: CoAPMessage) -> str:
         """
         Extracts and returns request path from CoAP options.
