@@ -180,8 +180,9 @@ class CoAPServer:
         """
         Processes incoming data, decodes it and prepares response bytes.
         """
+        msg: CoAPMessage | None = None
         try:
-            msg: CoAPMessage = self._codec.decode(data)
+            msg = self._codec.decode(data)
             logger.info(f"Parsed: {msg} from {addr}")
             response: CoAPMessage = self._prep_response(msg)
 
@@ -193,7 +194,7 @@ class CoAPServer:
             )
 
         res = self._codec.encode(response)
-        return res, response, msg
+        return res, response, (msg if msg else response)
 
     def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
         """
@@ -240,20 +241,25 @@ class CoAPServer:
         self.stop()
 
     def _handle_invalid_request(
-        self, msg: CoAPMessage, code: int, payload: str, type: CoAPType = CoAPType.ACK
+        self, msg: CoAPMessage | None, code: int, payload: str, type: CoAPType = CoAPType.ACK
     ):
         """
         Generates a CoAP error response message.
         """
+        version = msg.header_info.version if msg else 1
+        token_len = msg.header_info.token_length if msg else 0
+        message_id = msg.message_id if msg else 0
+        token = msg.token if msg else b""
+
         header_info = CoAPHeaderInfo(
-            version=msg.header_info.version,
+            version=version,
             message_type=type,
-            token_length=msg.header_info.token_length,
+            token_length=token_len,
         )
         return CoAPMessage(
             header_info=header_info,
             code=code,
-            message_id=msg.message_id,
-            token=msg.token,
+            message_id=message_id,
+            token=token,
             payload=payload.encode("utf-8"),
         )
