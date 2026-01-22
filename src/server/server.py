@@ -1,5 +1,6 @@
 import signal
 import socket
+import asyncio
 from concurrent.futures import Future, ThreadPoolExecutor
 from threading import Lock
 from types import FrameType, TracebackType
@@ -146,6 +147,51 @@ class CoAPServer:
 
             except Exception as e:
                 logger.exception(f"Unexpected error processing packet: {e}")
+
+    async def process_request(
+        self, data: bytes, addr: tuple[str, int], transport: asyncio.DatagramTransport
+    ) -> None:
+        """
+        Callback to send response once the request handling is done.
+        """
+        try:
+            msg: CoAPMessage = self._codec.decode(data)
+            logger.info(f"Parsed: {msg} from {addr}")
+
+            response_msg: CoAPMessage = await self._prep_response(msg)
+            response: bytes = self._codec.encode(response_msg)
+
+            if response:
+                async with self._send_lock:
+                    transport.sendto(response, addr)
+                logger.info(f"Sent response: {response_msg} to {addr}")
+
+        except CoAPBaseException as e:
+            logger.error(f"CoAP error: {e}")
+        except Exception as e:
+            logger.exception(f"Unexpected error: {e}")
+
+    async def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
+        """
+        Prepares CoAP response meessage based on the request.
+        """
+
+        path = self._extract_path(msg)
+        resource: Resource | None = self._router.resolve(path)
+        if not resource:
+            return self._handle_invalid_request(msg, 132, "Not Found")
+
+        method = CoAPMethod(msg.code)
+        if method is CoAPMethod.GET:
+            return await resource.handle_get(msg)
+        if method is CoAPMethod.POST:
+            return await resource.handle_post(msg)
+        if method is CoAPMethod.PUT:
+            return await resource.handle_put(msg)
+        if method is CoAPMethod.DELETE:
+            return await resource.handle_delete(msg)
+
+        return self._handle_invalid_request(msg, 133, "Method Not Allowed")
 
     def _send_response_callback(self, future: Future) -> None:
         """
