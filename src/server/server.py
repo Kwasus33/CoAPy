@@ -13,12 +13,7 @@ from src.datagram.codec import (
     CoAPType,
 )
 from src.datagram.decorators import trap_socket_errors
-from src.utils.constant import (
-    BUFFER_SIZE,
-    COAP_PORT,
-    LOCALHOST,
-    SOCKET_TIMEOUT
-)
+from src.utils.constant import BUFFER_SIZE, COAP_PORT, LOCALHOST, SOCKET_TIMEOUT
 from src.utils.exceptions import CoAPBaseException
 from src.utils.logger import logger
 
@@ -136,8 +131,7 @@ class CoAPServer:
 
                 ready_to_read, _, _ = select.select([self._sock], [], [], 1.0)
 
-                if self._sock:
-                    self._reliability.process_retransmissions(self._sock)
+                self._reliability.process_retransmissions(self._sock)
 
                 if self._sock in ready_to_read:
                     try:
@@ -147,7 +141,7 @@ class CoAPServer:
 
                         logger.debug(f"Received {len(data)} bytes from {addr}")
 
-                        self._executor.submit(self._process_request, data, addr)
+                        self._executor.submit(self._handle_request, data, addr)
 
                     except OSError as e:
                         logger.error(f"Error reading from socket: {e}")
@@ -159,62 +153,49 @@ class CoAPServer:
             except Exception as e:
                 logger.exception(f"Unexpected error in loop: {e}")
 
-    def _process_request(self, data: bytes, addr: Tuple[int, str]) -> None:
+    def _handle_request(self, data: bytes, addr: Tuple[int, str]) -> None:
         """
         Processes the request and sends the response inside the worker thread.
         """
         try:
+            msg: CoAPMessage | None = None
+
             try:
                 msg = self._codec.decode(data)
-            except CoAPBaseException:
-                msg = None
+                logger.info(f"Parsed: {msg} from {addr}")
 
-            if msg and msg.header_info.message_type in (CoAPType.ACK, CoAPType.RST):
-                self._reliability.handle_ack(addr, msg)
-                return
+                if msg:
+                    if msg.header_info.message_type in (CoAPType.ACK, CoAPType.RST):
+                        self._reliability.handle_ack(addr, msg)
+                        return
 
-            if msg:
-                cached_response = self._reliability.is_duplicate(addr, msg)
-                if cached_response:
-                    if self._sock:
+                    cached_response = self._reliability.is_duplicate(addr, msg)
+                    if cached_response:
                         logger.info(f"Resending cached response to {addr}")
                         self._sock.sendto(cached_response, addr)
-                    return
+                        return
 
-            response_bytes, response_msg, request_msg = self._handle_request(data, addr)
+                response: CoAPMessage = self._prep_response(msg)
+
+            # RST (reset) code sent if received data packet is malformed
+            except CoAPBaseException as e:
+                logger.warning(f"Malformed packet from {addr}: {e}")
+                response: CoAPMessage = self._handle_invalid_request(
+                    msg=msg, code=0, payload="Malformed datagram", type=CoAPType.RST
+                )
+
+            res = self._codec.encode(response)
 
             if self._sock:
-                self._reliability.send_message(self._sock, response_bytes, response_msg, addr)
+                self._reliability.send_message(self._sock, res, response, addr)
 
-                self._reliability.cache_response(addr, request_msg, response_bytes)
+                self._reliability.cache_response(addr, msg, res)
 
-                if response_msg.header_info.message_type is CoAPType.NON:
-                    logger.info(f"Encoded server response: {response_msg}")
+                if response.header_info.message_type is CoAPType.NON:
+                    logger.info(f"Encoded server response: {response}")
 
         except Exception as e:
             logger.exception(f"Error handling request from {addr}: {e}")
-
-    def _handle_request(
-        self, data: bytes, addr: tuple[str, int]
-    ) -> tuple[bytes, CoAPMessage, CoAPMessage]:
-        """
-        Processes incoming data, decodes it and prepares response bytes.
-        """
-        msg: CoAPMessage | None = None
-        try:
-            msg = self._codec.decode(data)
-            logger.info(f"Parsed: {msg} from {addr}")
-            response: CoAPMessage = self._prep_response(msg)
-
-        # RST (reset) code sent if received data packet is malformed
-        except CoAPBaseException as e:
-            logger.warning(f"Malformed packet from {addr}: {e}")
-            response: CoAPMessage = self._handle_invalid_request(
-                msg=msg, code=0, payload="Malformed datagram", type=CoAPType.RST
-            )
-
-        res = self._codec.encode(response)
-        return res, response, (msg if msg else response)
 
     def _prep_response(self, msg: CoAPMessage) -> CoAPMessage:
         """
@@ -261,7 +242,11 @@ class CoAPServer:
         self.stop()
 
     def _handle_invalid_request(
-        self, msg: CoAPMessage | None, code: int, payload: str, type: CoAPType = CoAPType.ACK
+        self,
+        msg: CoAPMessage | None,
+        code: int,
+        payload: str,
+        type: CoAPType = CoAPType.ACK,
     ):
         """
         Generates a CoAP error response message.
