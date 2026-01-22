@@ -44,8 +44,7 @@ class CoAPServerProtocol(asyncio.DatagramProtocol):
 
 class CoAPServer:
     """
-    Main CoAP server class. Handles server lifecycle,
-    socket management, and main loop for processing packets.
+    Main CoAP server class. Handles server lifecycle.
     """
 
     def __init__(
@@ -55,7 +54,7 @@ class CoAPServer:
         max_workers: int = 5,
     ) -> None:
         """
-        Initializes CoAP server instance on the specified host and port with a thread pool.
+        Initializes CoAP server instance on the specified host and port.
         """
         self._host: str = host
         self._port: int = port
@@ -71,7 +70,7 @@ class CoAPServer:
 
     async def start(self) -> None:
         """
-        Starts CoAP server's main loop.
+        Starts the CoAP server and waits for stop event.
         """
         loop = asyncio.get_running_loop()
 
@@ -106,7 +105,7 @@ class CoAPServer:
 
     def stop(self) -> None:
         """
-        Stops the server, closes the socket and shuts down the thread pool.
+        Stops the server, and closes the transport.
         """
         if not self._stop_event.is_set():
             self._stop_event.set()
