@@ -22,6 +22,7 @@ from src.utils.constant import (
 from src.utils.exceptions import CoAPBaseException
 from src.utils.logger import logger
 
+from .reliability import ReliabilityLayer
 from .resources.resource import Resource
 from .router import Router
 
@@ -49,6 +50,8 @@ class CoAPServer:
 
         self._codec = CoAPCodec()
         self._router = Router()
+        self._reliability = ReliabilityLayer()
+
         self._executor: ThreadPoolExecutor | None = None
 
     @trap_socket_errors
@@ -126,7 +129,7 @@ class CoAPServer:
         Main event loop for receiving and processing packets using select.
         Receives raw data, sends it to codec for parsing.
         """
-        logger.info("Entering main loop (select-based)...")
+        logger.info("Entering main loop...")
 
         while self._running:
             try:
@@ -134,6 +137,9 @@ class CoAPServer:
                     break
 
                 ready_to_read, _, _ = select.select([self._sock], [], [], 1.0)
+
+                if self._sock:
+                    self._reliability.process_retransmissions(self._sock)
 
                 if self._sock in ready_to_read:
                     try:
@@ -160,16 +166,32 @@ class CoAPServer:
         Processes the request and sends the response inside the worker thread.
         """
         try:
-            response, response_msg, msg = self._handle_request(data, addr)
+            try:
+                msg = self._codec.decode(data)
+            except CoAPBaseException:
+                msg = None
 
-            if msg.header_info.type is CoAPType.CON:
-                if self._sock:
-                    self._sock.sendto(response, addr)
-                    logger.info(
-                        f"Encoded server response: {response_msg} sent to {addr}"
-                    )
-            if msg.header_info.type is CoAPType.NON:
-                logger.info(f"Encoded server response: {response_msg}")
+            if msg and msg.header_info.message_type in (CoAPType.ACK, CoAPType.RST):
+                self._reliability.handle_ack(addr, msg)
+                return
+
+            if msg:
+                cached_response = self._reliability.is_duplicate(addr, msg)
+                if cached_response:
+                    if self._sock:
+                        logger.info(f"Resending cached response to {addr}")
+                        self._sock.sendto(cached_response, addr)
+                    return
+
+            response_bytes, response_msg, request_msg = self._handle_request(data, addr)
+
+            if self._sock:
+                self._reliability.send_message(self._sock, response_bytes, response_msg, addr)
+
+                self._reliability.cache_response(addr, request_msg, response_bytes)
+
+                if response_msg.header_info.message_type is CoAPType.NON:
+                    logger.info(f"Encoded server response: {response_msg}")
 
         except Exception as e:
             logger.exception(f"Error handling request from {addr}: {e}")
