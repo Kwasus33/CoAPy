@@ -19,14 +19,27 @@ from .router import Router
 
 
 class CoAPServerProtocol(asyncio.DatagramProtocol):
+    """
+    Datagram protocol handler for asyncio. Creates connection between UDP and our server.
+    """
+
     def __init__(self, server: "CoAPServer") -> None:
+        """
+        Connects protocol to the server instance.
+        """
         self.server = server
         self.transport: asyncio.DatagramTransport | None = None
 
     def connection_made(self, transport: asyncio.DatagramTransport) -> None:
+        """
+        Callback for when connection is made. We store the transport for later use.
+        """
         self.transport = transport
 
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
+        """
+        Main callback for when datagram is received. For every incoming packet we create a separate task to handle it.
+        """
         if self.transport:
             asyncio.create_task(self.server.process_request(data, addr, self.transport))
 
