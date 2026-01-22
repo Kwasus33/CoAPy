@@ -177,7 +177,7 @@ class CoAPServer:
                             self._sock.sendto(cached_response, addr)
                         return
 
-                response: CoAPMessage = self._prep_response(msg)
+                    response: CoAPMessage = self._prep_response(msg)
 
             # RST (reset) code sent if received data packet is malformed
             except CoAPBaseException as e:
@@ -186,14 +186,15 @@ class CoAPServer:
                     msg=msg, code=0, payload="Malformed datagram", type=CoAPType.RST
                 )
 
-            # both CON and NON messages are encoded for caching - not to parse duplicates once again
-            res = self._codec.encode(response)
-            logger.info(f"Encoded server response: {response}")
+            if msg:
+                # both CON and NON messages are encoded for caching - not to parse duplicates once again
+                res = self._codec.encode(response)
+                logger.info(f"Encoded server response: {response}")
 
-            if msg.header_info.message_type is not CoAPType.NON:
-                self._reliability.send_message(self._sock, res, response, addr)
+                if msg.header_info.message_type is not CoAPType.NON:
+                    self._reliability.send_message(self._sock, res, response, addr)
 
-            self._reliability.cache_response(addr, msg, res)
+                self._reliability.cache_response(addr, msg, res)
 
         except Exception as e:
             logger.exception(f"Error handling request from {addr}: {e}")
