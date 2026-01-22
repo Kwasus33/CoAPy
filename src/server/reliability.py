@@ -35,29 +35,41 @@ class ReliabilityLayer:
         Checks if CON message was already processed.
         Returns bytes from previous response in case of duplicate, None otherwise.
         """
-        if msg.header_info.message_type != CoAPType.CON:
+        if msg.header_info.message_type not in (CoAPType.CON, CoAPType.NON):
             return None
 
         key = (addr[0], addr[1], msg.message_id)
 
         with self._lock:
             if key in self._incoming_cache:
-                logger.info(f"Duplicate CON detected ID={msg.message_id} from {addr}. Resending cached response.")
+                logger.info(
+                    f"Duplicate CON detected ID={msg.message_id} from {addr}. Resending cached response."
+                )
                 return self._incoming_cache[key][0]
 
         return None
 
-    def cache_response(self, addr: Tuple[str, int], request_msg: CoAPMessage, response_bytes: bytes) -> None:
+    def cache_response(
+        self, addr: Tuple[str, int], request_msg: CoAPMessage, response_bytes: bytes
+    ) -> None:
         """
         Remembers response for CON request in order to resend it in case it is a duplicate.
         """
-        if request_msg.header_info.message_type == CoAPType.CON:
+        if request_msg.header_info.message_type in (CoAPType.CON, CoAPType.NON):
             key = (addr[0], addr[1], request_msg.message_id)
             with self._lock:
                 self._incoming_cache[key] = (response_bytes, time.time())
-                logger.debug(f"Cached response for MSG ID={request_msg.message_id} to {addr}")
+                logger.debug(
+                    f"Cached response for MSG ID={request_msg.message_id} to {addr}"
+                )
 
-    def send_message(self, sock: socket.socket, response_bytes: bytes, response_msg: CoAPMessage, addr: Tuple[str, int]) -> None:
+    def send_message(
+        self,
+        sock: socket.socket,
+        response_bytes: bytes,
+        response_msg: CoAPMessage,
+        addr: Tuple[str, int],
+    ) -> None:
         """
         Send message through socket. If CON, adds to the retransmission queue.
         """
@@ -73,13 +85,15 @@ class ReliabilityLayer:
                     message_id=response_msg.message_id,
                     retries=0,
                     timeout=initial_timeout,
-                    next_send_timestamp=time.time() + initial_timeout
+                    next_send_timestamp=time.time() + initial_timeout,
                 )
 
                 key = (addr[0], addr[1], response_msg.message_id)
                 with self._lock:
                     self._outgoing_con[key] = entry
-                    logger.debug(f"Added MSG ID={response_msg.message_id} to retransmission queue for {addr}")
+                    logger.debug(
+                        f"Added MSG ID={response_msg.message_id} to retransmission queue for {addr}"
+                    )
 
         except OSError as e:
             logger.error(f"Failed to send message to {addr}: {e}")
@@ -94,7 +108,9 @@ class ReliabilityLayer:
             with self._lock:
                 if key in self._outgoing_con:
                     del self._outgoing_con[key]
-                    logger.info(f"ACK/RST received for MSG ID={msg.message_id} from {addr}. Retransmission stopped.")
+                    logger.info(
+                        f"ACK/RST received for MSG ID={msg.message_id} from {addr}. Retransmission stopped."
+                    )
 
     def process_retransmissions(self, sock: socket.socket) -> None:
         """
@@ -108,7 +124,9 @@ class ReliabilityLayer:
             for key, entry in self._outgoing_con.items():
                 if now >= entry.next_send_timestamp:
                     if entry.retries < MAX_RETRANSMIT:
-                        logger.info(f"Retransmitting MSG ID={entry.message_id} to {entry.dest_addr} (Retry {entry.retries + 1}/{MAX_RETRANSMIT})")
+                        logger.info(
+                            f"Retransmitting MSG ID={entry.message_id} to {entry.dest_addr} (Retry {entry.retries + 1}/{MAX_RETRANSMIT})"
+                        )
 
                         try:
                             sock.sendto(entry.encoded_message, entry.dest_addr)
@@ -119,7 +137,9 @@ class ReliabilityLayer:
                         entry.timeout *= 2.0
                         entry.next_send_timestamp = now + entry.timeout
                     else:
-                        logger.warning(f"Max retransmissions reached for MSG ID={entry.message_id} to {entry.dest_addr}. Dropping.")
+                        logger.warning(
+                            f"Max retransmissions reached for MSG ID={entry.message_id} to {entry.dest_addr}. Dropping."
+                        )
                         keys_to_remove.append(key)
 
             for key in keys_to_remove:
