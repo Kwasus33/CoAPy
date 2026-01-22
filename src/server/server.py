@@ -172,7 +172,7 @@ class CoAPServer:
 
         # RST (reset) code sent if received data packet is malformed
         except CoAPBaseException as e:
-            logger.error(f"Malformed packet from {addr}: {e}")
+            logger.warning(f"Malformed packet from {addr}: {e}")
             response: CoAPMessage = self._handle_invalid_request(
                 msg=msg, code=0, payload="Malformed datagram", type=CoAPType.RST
             )
