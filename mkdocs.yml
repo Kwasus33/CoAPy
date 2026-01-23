@@ -1,6 +1,6 @@
 site_name: CoAP Protocol Implementation
 theme:
-  name: material
+  name: readthedocs
   palette:
     primary: teal
     accent: purple
