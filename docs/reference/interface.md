@@ -73,7 +73,10 @@ INFO - Duplicate CON detected ID=4660 from ('127.0.0.1', 50392). Resending cache
 The following screenshots illustrate the interface during different operational scenarios.
 
 Complete server's session: startup, request handling, and a graceful shutdown:
-![server's lifecycle](screenshots/servers_lifecycle.png)
+![server's lifecycle](../screenshots/servers_lifecycle.png)
+
+Client's side side of the transmission:
+![client's lifecycle](../screenshots/clients_get_request.png)
 
 Server's reaction to a malformed packet, resulting in an error log and a Reset response:
-![server's reaction to malformed](screenshots/server_malformed_packet.png)
+![server's reaction to malformed](../screenshots/server_malformed_packet.png)
