@@ -36,45 +36,45 @@ The project focuses on engineering quality, modularity, and strict compliance wi
 
 ### Basic Use Cases
 
-1. **Temperature Reading (GET):**
+**Temperature Reading (GET):**
 
 - Client sends `GET /sensors/temp` (CON).
 - Server parses the bytes and routes the request to a specific handler, e.g., `TemperatureResource`.
 - Server returns `2.05 Content` (ACK) with a payload like `21.5C`.
 
-2. **Device State Change (PUT):**
+**Device State Change (PUT):**
 
 - Client sends `PUT /actuators/led` with payload `{"status": "on"}`.
 - Server updates its state and returns `2.04 Changed`.
 
-3. **Error Handling (4.04):**
+**Error Handling (4.04):**
 
 - Client requests a nonexistent resource `/unknown`.
 - Router finds no match and returns `4.04 Not Found`.
 
-4. **Reliability (Retransmission):**
+**Reliability (Retransmission):**
 
 - Server sends a CON response.
 - No ACK from the client -> Server retransmits the message after a random interval (according to RFC 7252).
 
 ### Potential Error Analysis
 
-1. **Malformed Packet:**
+**Malformed Packet:**
 
 - _Scenario:_ Version mismatch (not 1) or header too short.
 - _Handling:_ Silent drop or RST response. Log as `WARNING`.
 
-2. **Options Parsing Error:**
+**Options Parsing Error:**
 
 - _Scenario:_ Invalid Delta Encoding format.
 - _Handling:_ Return `4.00 Bad Request`.
 
-3. **Port 5683 Busy:**
+**Port 5683 Busy:**
 
 - _Scenario:_ Conflict with another process.
 - _Handling:_ Raise a critical exception on start, log the error, and `exit(1)`.
 
-4. **Resource Logic Exception:**
+**Resource Logic Exception:**
 
 - _Scenario:_ Unexpected error in the handler code (e.g., `ValueError`).
 - _Handling:_ Catch-all in the router, returning `5.00 Internal Server Error`.
