@@ -7,7 +7,7 @@ from src.utils.logger import logger
 async def test_mixed_flow():
     logger.info("--- SCENARIO: GET(ACK) -> POST(NON) -> GET(ACK) ---")
     protocol = await Context.create_client_context()
-    uri = 'coap://0.0.0.0:5683/temp'
+    uri = "coap://127.0.0.1:5683/temp"
 
     logger.info("[1] Sending GET (CON)...")
     req1 = Message(code=GET, mtype=CON, uri=uri)
@@ -27,6 +27,7 @@ async def test_mixed_flow():
         logger.info("[SUCCESS] Value was updated by NON message.")
     else:
         logger.error("[ERROR] Value was not updated.")
+
 
 if __name__ == "__main__":
     asyncio.run(test_mixed_flow())
