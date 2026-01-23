@@ -34,27 +34,16 @@ run-client:
 
 .PHONY: run-client-get
 run-client-get:
-	uv run python tests/integration/manual_tests/client_script_get.py
+	uv run python -m tests.integration.manual_tests.client_script_get
 
 .PHONY: run-client-post
 run-client-post:
-	uv run python tests/integration/manual_tests/client_script_post.py
-
-.PHONY: stress-test
-stress-test:
-	uv run python tests/integration/stress_test.py
-
-.PHONY: run-client-get
-run-client-get:
-	uv run python -m tests.integration.client_script_get
-
-.PHONY: run-client-post
-run-client-post:
-	uv run python -m tests.integration.client_script_post
+	uv run python -m tests.integration.manual_tests.client_script_post
 
 .PHONY: stress-test
 stress-test:
 	uv run python -m tests.integration.stress_test
+
 # --- Quality Control ---
 
 .PHONY: lint
