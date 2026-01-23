@@ -1,9 +1,9 @@
 # CoAP Server
 
-## Server
-
 ::: src.server.server
-
-## Reliability Layer
+    options:
+      show_root_heading: true
 
 ::: src.server.reliability
+    options:
+      show_root_heading: true

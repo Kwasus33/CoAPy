@@ -1,9 +1,9 @@
 # Routing & Resources
 
-## Router
-
 ::: src.server.router
-
-## Resources
+    options:
+        show_root_heading: true
 
 ::: src.server.resources.resource
+    options:
+      show_root_heading: true
