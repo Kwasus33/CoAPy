@@ -93,7 +93,7 @@ The project focuses on engineering quality, modularity, and strict compliance wi
 
 The system is divided into layers following the object-oriented paradigm. The diagram below illustrates the flow of data between modules:
 
-![CoAP architecture diagram](CoAP-architecture-transparent-eng.svg)
+![CoAP architecture diagram](CoAP-architecture-eng.svg)
 
 **Module Description:**
 
