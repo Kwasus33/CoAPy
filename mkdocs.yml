@@ -13,10 +13,18 @@ plugins:
           paths: [.]
 
 nav:
-  - Home: index.md
-  - Server:
+  - Project Overview: index.md
+  - Technical Design:
+      - Architecture & Logic: reference/architecture.md
+      - Interface & Logging: reference/interface.md
+  - Setup & Environment:
+      - Installation: reference/setup.md
+      - Development Tools: reference/tools.md
+  - Server Component:
       - CoAP Server: reference/server.md
       - Router & Resources: reference/resources.md
   - Datagram Logic:
       - Codec & Messages: reference/codec.md
       - Options: reference/options.md
+  - Quality Assurance:
+      - Tests & Results: reference/tests.md
