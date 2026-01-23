@@ -20,10 +20,11 @@ nav:
   - Setup & Environment:
       - Installation: reference/setup.md
       - Development Tools: reference/tools.md
-  - Server Component:
+  - Component Implementation:
       - CoAP Server: reference/server.md
-      - Router & Resources: reference/resources.md
-  - Datagram Logic:
+      - Reliability Layer: reference/reliability.md
+      - Router: reference/router.md
+      - Resources: reference/resources.md
       - Codec & Messages: reference/codec.md
       - Options: reference/options.md
   - Quality Assurance:
