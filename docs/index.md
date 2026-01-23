@@ -1,55 +1,110 @@
-# CoAPy Server
+# Project: CoAP Server Implementation (RFC 7252) -> **CoAPy Server**
 
-Welcome to the technical documentation for **CoAPy Server** – a custom Python implementation of the Constrained Application Protocol (CoAP) defined in [RFC 7252](https://datatracker.ietf.org/doc/html/rfc7252).
+### Main Objective
 
-CoAPy Server is built for modularity and asynchronous performance, providing full control over the binary layer.
+The goal of this project is to implement a CoAP (Constrained Application Protocol) server from scratch, without utilizing any dedicated protocol libraries. The server supports REST-style communication using the following methods:
 
----
+- **GET** - Resource retrieval,
+- **POST** - Creation or processing,
+- **PUT** - Update,
+- **DELETE** - Deletion.
 
-## Quick Start
+The project focuses on engineering quality, modularity, and strict compliance with the **RFC 7252** standard.
 
-### A. Using Docker
+### Bibliography
 
-- add temporary PYTHONPATH of your local project in terminal session
-  ```bash
-  export PYTHONPATH="{project-local-dir}/coap-protocol-implementation:$PYTHONPATH"
-  ```
-- Build docker image and run the server in the background:
-  ```bash
-  make docker-build
-  make docker-run
-  ```
-- Access to server's logs:
-  ```bash
-  docker logs -f coapy-server_inst
-  ```
+- **RFC 7252**: The Constrained Application Protocol - [https://datatracker.ietf.org/doc/html/rfc7252](https://datatracker.ietf.org/doc/html/rfc7252)
+- **Wikipedia**: [https://en.wikipedia.org/wiki/Constrained_Application_Protocol](https://en.wikipedia.org/wiki/Constrained_Application_Protocol)
 
-### B. Local Execution
+### Project Assumptions
 
-- Local direct server's launch:
-  ```bash
-  make run
-  ```
+#### Functional
 
-### C. Tests
+- **Transport:** Communication via UDP protocol on port 5683.
+- **Message Model:** Support for _Confirmable_ (CON), _Non-confirmable_ (NON), _Acknowledgement_ (ACK), and _Reset_ (RST) message types.
+- **Binary Format:** Manual parsing and build of CoAP headers (Version, Type, Token, Code, Message ID) and Options.
+- **Routing:** Path mapping (`Uri-Path`) to objects of classes inheriting from a base `Resource` class.
+- **Content-Format:** Support for `text/plain` and `application/json`.
 
-Both unit tests and test clients are handled by `Makefile`.
+#### Non-functional (Code Quality & Environment)
 
-- Running tests:
-  ```bash
-  make test
-  ```
-- Running test clients sequence:
+- **Language & Standards:** Python 3.12 with full utilization of **Type Hints** (PEP 484) and **Object-Oriented Design** (SOLID).
+- **No Protocol Dependencies:** Protocol logic implemented exclusively using the Python standard library (`socket`, `struct`, `enum`).
+- **Management:** Automation via `make` and containerization using `Docker` / `Docker Compose`.
+- **Logging:** Structured logs to `stdout` (levels: INFO, DEBUG, ERROR).
+- **Signal Handling:** Graceful shutdown upon receiving `SIGINT` or `SIGTERM` signals.
 
-  ```bash
-  make run-client
-  ```
+### Basic Use Cases
 
-## System Architecture
+1. **Temperature Reading (GET):**
 
-The system consists of four main modules working within an asynchronous model:
+- Client sends `GET /sensors/temp` (CON).
+- Server parses the bytes and routes the request to a specific handler, e.g., `TemperatureResource`.
+- Server returns `2.05 Content` (ACK) with a payload like `21.5C`.
 
-1. **UDP Server:** Manages asynchronous socket lifecycles while handling system signals. Primary network entry point. Transmits and receives raw datagrams.
-2. **Codec:** Dedicated to both encoding and decoding CoAP packets in accordance with the RFC 7252.
-3. **Router:** Parses incoming data to map requests to their handlers. Central navigation point, ensuring each CoAP request is directed to their appropriate resource.
-4. **Resources:** Modular components that implement server's endpoints. Handles specific logic for REST methods and generates response payloads with status codes.
+2. **Device State Change (PUT):**
+
+- Client sends `PUT /actuators/led` with payload `{"status": "on"}`.
+- Server updates its state and returns `2.04 Changed`.
+
+3. **Error Handling (4.04):**
+
+- Client requests a nonexistent resource `/unknown`.
+- Router finds no match and returns `4.04 Not Found`.
+
+4. **Reliability (Retransmission):**
+
+- Server sends a CON response.
+- No ACK from the client -> Server retransmits the message after a random interval (according to RFC 7252).
+
+### Potential Error Analysis
+
+1. **Malformed Packet:**
+
+- _Scenario:_ Version mismatch (not 1) or header too short.
+- _Handling:_ Silent drop or RST response. Log as `WARNING`.
+
+2. **Options Parsing Error:**
+
+- _Scenario:_ Invalid Delta Encoding format.
+- _Handling:_ Return `4.00 Bad Request`.
+
+3. **Port 5683 Busy:**
+
+- _Scenario:_ Conflict with another process.
+- _Handling:_ Raise a critical exception on start, log the error, and `exit(1)`.
+
+4. **Resource Logic Exception:**
+
+- _Scenario:_ Unexpected error in the handler code (e.g., `ValueError`).
+- _Handling:_ Catch-all in the router, returning `5.00 Internal Server Error`.
+
+### Technical Stack
+
+- **OS:** Linux (Ubuntu).
+- **Python:** 3.12 (latest stable).
+- **Package Management:** `uv` (environment), `Makefile` (automation).
+- **Containerization:** Docker + Docker Compose.
+- **CI/CD & Quality:** GitLab CI with Linting/Type Checking (`ruff`/`mypy`).
+- **Testing:** `pytest` (unit tests), `aiocoap` (client for integration tests).
+- **Tools:** Wireshark, VS Code.
+
+### Solution Architecture
+
+The system is divided into layers following the object-oriented paradigm. The diagram below illustrates the flow of data between modules:
+
+![CoAP architecture diagram](CoAP-architecture-transparent-eng.svg)
+
+**Module Description:**
+
+1. **UDP Server:** Handles socket operations and signal management.
+2. **Codec (Serializer/Deserializer):** Responsible for converting between `bytes` and `CoAPMessage` using the `struct` module.
+3. **Reliability Layer:** Manages Acknowledgements (ACK) and Message ID deduplication.
+4. **Router:** A tree based structure mapping URI paths to Resource class instances.
+5. **Resources:** Classes inheriting from an abstract base class, implementing `handle_get`, `handle_put`, etc.
+
+### Testing Methodology
+
+1. **Unit Testing:** Verifying the Codec (bits corectness) and Router (path mapping).
+2. **Integration Testing:** Containerized server vs. a test script using the `aiocoap` library.
+3. **Manual Testing:** Log verification and packet inspection via Wireshark.
