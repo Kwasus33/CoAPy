@@ -19,8 +19,6 @@ async def test_delete():
         logger.info(f"Response Code: {response.code}")
         logger.info(f"Response Payload: {response.payload.decode('utf-8')}")
 
-        # Expected code 2.02 Deleted
-        # Numeric value: (2 << 5) | 2 = 64 | 2 = 66
         if response.code.is_successful() and int(response.code) == 66:
             logger.info("[SUCCESS] DELETE request successful! Resource deleted.")
         else:
