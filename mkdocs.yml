@@ -28,4 +28,4 @@ nav:
       - Codec & Messages: reference/codec.md
       - Options: reference/options.md
   - Quality Assurance:
-      - Tests & Results: reference/tests.md
+      - Tests: reference/tests.md
