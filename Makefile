@@ -25,22 +25,24 @@ run:
 
 .PHONY: run-client
 run-client:
-	uv run python tests/integration/client_script_get.py
-	
-	uv run python tests/integration/client_script_get.py
-	uv run python tests/integration/client_script_post.py
-	uv run python tests/integration/client_script_get.py
-	
-	uv run python tests/integration/client_script_get.py
-	uv run python tests/integration/client_script_put.py
-	uv run python tests/integration/client_script_get.py
+	uv run python tests/integration/manual_tests/client_script_get.py
+	uv run python tests/integration/manual_tests/client_script_post.py
+	uv run python tests/integration/manual_tests/client_script_put.py
+	uv run python tests/integration/manual_tests/client_script_delete.py
+	uv run python tests/integration/manual_tests/client_script_not_found.py
+	uv run python tests/integration/manual_tests/client_script_method_not_allowed.py
 
-	uv run python tests/integration/client_script_get.py
-	uv run python tests/integration/client_script_delete.py
-	uv run python tests/integration/client_script_get.py
+.PHONY: run-client-get
+run-client-get:
+	uv run python tests/integration/manual_tests/client_script_get.py
 
-	uv run python tests/integration/client_script_not_found.py
-	uv run python tests/integration/client_script_method_not_allowed.py
+.PHONY: run-client-post
+run-client-post:
+	uv run python tests/integration/manual_tests/client_script_post.py
+
+.PHONY: stress-test
+stress-test:
+	uv run python tests/integration/stress_test.py
 
 .PHONY: run-client-get
 run-client-get:
