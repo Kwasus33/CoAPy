@@ -95,6 +95,8 @@ The system is divided into layers following the object-oriented paradigm. The di
 
 ![CoAP architecture diagram](CoAP-architecture-eng.svg)
 
+For more complex architecture design description and explanation visit [**Architecture & Logic**](reference/architecture.md) page.
+
 **Module Description:**
 
 1. **UDP Server:** Handles socket operations and signal management.
