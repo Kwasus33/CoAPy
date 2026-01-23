@@ -107,6 +107,54 @@ For more complex architecture design description and explanation visit [**Archit
 
 ### Testing Methodology
 
+Note: While the
+
 1. **Unit Testing:** Verifying the Codec (bits corectness) and Router (path mapping).
 2. **Integration Testing:** Containerized server vs. a test script using the `aiocoap` library.
 3. **Manual Testing:** Log verification and packet inspection via Wireshark.
+
+## Team Roles & Responsibilities
+
+Note: While we initially divided the work into specific areas, the project became a collaborative effort, where everyone contributed to different parts of the code. The list below represents the primary focus for each member:
+
+- **Kacper Górski:**
+- Codec Layer: Bitwise parsing of headers and options.
+- Data Model: Creating the `CoAPMessage` structure.
+- Infrastructure: Docker, Makefile, and system signal handling.
+
+- **Michał Pędziwiatr:**
+- Documentation: Code and mkdocs documentation.
+- Concurrency: Server's concurrency & Threading.
+- Application Layer: Router and Resource classes.
+
+- **Jakub Kwaśniak:**
+- Transport Layer: Server's UDP Loop, sockets.
+- Deduplication: Cache and duplicate messages handling.
+- Reliability: REST methods logic and integration testing.
+
+---
+
+## Project Roadmap
+
+The project is organized into a **5-week sprint** (including the holiday break) to meet final submission deadlines.
+
+### Stage 1: Initialization (Until Dec 20)
+
+- Setting up the repository.
+- Writing the initial documentation (README).
+- Configuring CI and Linting tools (`ruff`, `mypy`).
+
+### Stage 2: Alpha Version (Dec 21 – Jan 10)
+
+**Goal:** Demonstrate that basic communication works.
+
+- **Week 1 (Until Dec 29):** Create the server skeleton, UDP loop, and basic data models.
+- **Week 2 (Until Jan 05):** Finish the Deserializer (to log received packets) and send simple static responses.
+- **Week 3 (Until Jan 10):** Complete CoAP's "Hello World" example. Create the `alpha` tag and take screenshots for the mid-project review.
+
+### Stage 3: Final Version (Jan 11 – Jan 22)
+
+**Goal:** Achieve full functionality and compliance.
+
+- **Week 4 (Until Jan 17):** Implement POST, PUT, and DELETE methods. Add `Uri-Path` handling and error codes.
+- **Week 5 (Until Jan 22):** Run integration tests using `aiocoap`, implement retransmission logic, refactor the code, and prepare the final presentation.
