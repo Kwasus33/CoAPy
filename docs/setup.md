@@ -1,8 +1,15 @@
-# CoAPy Server
+# Installation and Setup
 
-Welcome to the technical documentation for **CoAPy Server** – a custom Python implementation of the Constrained Application Protocol (CoAP) defined in [RFC 7252](https://datatracker.ietf.org/doc/html/rfc7252).
+This guide will walk you through the process of setting up the **CoAPy Server** environment, running the server, and executing tests.
 
-CoAPy Server is built for modularity and asynchronous performance, providing full control over the binary layer.
+## Prerequisites
+
+Before you begin, ensure you have the following installed on your system:
+
+- **Python 3.12+** (if running locally)
+- **uv** (recommended Python package manager)
+- **Docker & Docker Compose** (for containerized execution)
+- **Make** (for automated command execution)
 
 ---
 
@@ -10,46 +17,67 @@ CoAPy Server is built for modularity and asynchronous performance, providing ful
 
 ### A. Using Docker
 
-- add temporary PYTHONPATH of your local project in terminal session
-  ```bash
+Running the server in a container
+
+1. **add temporary PYTHONPATH of your local project in terminal session**:
+
+```bash
   export PYTHONPATH="{project-local-dir}/coap-protocol-implementation:$PYTHONPATH"
-  ```
-- Build docker image and run the server in the background:
-  ```bash
+```
+
+2.**Build docker image and run the server in the background**:
+
+```bash
   make docker-build
   make docker-run
-  ```
-- Access to server's logs:
-  ```bash
+```
+
+3. **Access to server's logs**:
+
+```bash
   docker logs -f coapy-server_inst
-  ```
+```
 
 ### B. Local Execution
 
-- Local direct server's launch:
-  ```bash
-  make run
-  ```
+If you prefer to run the server directly on your host machine:
 
-### C. Tests
+1. **Install dependencies:**
 
-Both unit tests and test clients are handled by `Makefile`.
+```bash
+uv sync
+```
 
-- Running tests:
-  ```bash
-  make test
-  ```
-- Running test clients sequence:
+2. **Launch the server:**
 
-  ```bash
-  make run-client
-  ```
+```bash
+make run
+```
 
-## System Architecture
+---
 
-The system consists of four main modules working within an asynchronous model:
+## Testing and Verification
 
-1. **UDP Server:** Manages asynchronous socket lifecycles while handling system signals. Primary network entry point. Transmits and receives raw datagrams.
-2. **Codec:** Dedicated to both encoding and decoding CoAP packets in accordance with the RFC 7252.
-3. **Router:** Parses incoming data to map requests to their handlers. Central navigation point, ensuring each CoAP request is directed to their appropriate resource.
-4. **Resources:** Modular components that implement server's endpoints. Handles specific logic for REST methods and generates response payloads with status codes.
+To ensure the server is operating correctly, you can run the automated test suite or use the provided manual test clients.
+
+### Automated Tests
+
+The project uses `pytest` for unit and integration testing.
+
+```bash
+make test
+```
+
+### Manual Integration Clients
+
+You can trigger a sequence of CoAP requests (GET, POST, PUT, DELETE) to verify resource handling:
+
+```bash
+make run-client
+```
+
+To run multi-threaded stress test to test server's concurrency handling and stability use:
+
+```bash
+make stress-test
+```
