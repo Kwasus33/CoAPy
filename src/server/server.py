@@ -159,6 +159,7 @@ class CoAPServer:
         """
         try:
             msg: CoAPMessage | None = None
+            response: CoAPMessage | None = None
 
             try:
                 msg = self._codec.decode(data)
@@ -171,30 +172,28 @@ class CoAPServer:
 
                     cached_response = self._reliability.is_duplicate(addr, msg)
                     if cached_response:
-                        # cache CON and NON messages but resend only CON
                         if msg.header_info.message_type is CoAPType.CON:
                             logger.info(f"Resending cached response to {addr}")
                             self._sock.sendto(cached_response, addr)
                         return
 
-                    response: CoAPMessage = self._prep_response(msg)
+                    response = self._prep_response(msg)
 
-            # RST (reset) code sent if received data packet is malformed
             except CoAPBaseException as e:
                 logger.warning(f"Malformed packet from {addr}: {e}")
-                response: CoAPMessage = self._handle_invalid_request(
+                response = self._handle_invalid_request(
                     msg=msg, code=0, payload="Malformed datagram", type=CoAPType.RST
                 )
 
-            if msg:
-                # both CON and NON messages are encoded for caching - not to parse duplicates once again
+            if response:
                 res = self._codec.encode(response)
                 logger.info(f"Encoded server response: {response}")
 
-                if msg.header_info.message_type is not CoAPType.NON:
+                if msg:
                     self._reliability.send_message(self._sock, res, response, addr)
-
-                self._reliability.cache_response(addr, msg, res)
+                    self._reliability.cache_response(addr, msg, res)
+                else:
+                    self._sock.sendto(res, addr)
 
         except Exception as e:
             logger.exception(f"Error handling request from {addr}: {e}")

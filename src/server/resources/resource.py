@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import random
 
 from src.datagram.codec import CoAPHeaderInfo, CoAPMessage, CoAPType
 
@@ -39,15 +40,20 @@ class Resource:
         """
         Creates CoAP response message, using given code and payload
         """
+        is_non_request: bool = msg.header_info.message_type == CoAPType.NON
+        response_type: CoAPType = CoAPType.NON if is_non_request else CoAPType.ACK
+
+        message_id = random.randint(0, 65535) if is_non_request else msg.message_id
+
         header_info = CoAPHeaderInfo(
             version=msg.header_info.version,
-            message_type=CoAPType.ACK,
+            message_type=response_type,
             token_length=msg.header_info.token_length,
         )
         return CoAPMessage(
             header_info=header_info,
             code=code,
-            message_id=msg.message_id,
+            message_id=message_id,
             token=msg.token,
             payload=payload.encode("utf-8"),
         )
@@ -72,7 +78,8 @@ class TemperatureResource(Resource):
         Return the current temperature value (2.05 Content).
         """
         # 010 00101 -> 2: Success, 5: Content -> 2.05 Content = 69
-        return self._respond(msg, 69, payload="Content: " + self.temp)
+        current_val = self.temp if self.temp is not None else "Not defined"
+        return self._respond(msg, 69, payload="Content: " + current_val)
 
     def handle_post(self, msg: CoAPMessage):
         """
