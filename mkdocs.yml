@@ -20,6 +20,7 @@ nav:
   - Setup & Environment:
       - Installation: reference/setup.md
       - Development Tools: reference/tools.md
+      - Configuration: reference/config.md
   - Component Implementation:
       - CoAP Server: reference/server.md
       - Reliability Layer: reference/reliability.md
