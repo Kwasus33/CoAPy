@@ -6,7 +6,6 @@ help:
 	@echo "Available commands:"
 	@echo "  make setup        - Install dependencies using uv"
 	@echo "  make run          - Run the CoAP server locally"
-	@echo "  make run-client   - Run the test client script"
 	@echo "  make lint         - Run code quality checks (ruff & mypy)"
 	@echo "  make test         - Run tests (pytest)"
 	@echo "  make docker-build - Build the Docker image"
