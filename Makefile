@@ -65,7 +65,7 @@ test-unit:
 
 .PHONY: test-integration
 test-integration:
-	uv run pytest tests/integration
+	uv run pytest tests/integration/*
 
 .PHONY: docker-build
 docker-build:
