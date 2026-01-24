@@ -12,9 +12,11 @@ dependencies = [
 [dependency-groups]
 dev = [
     "aiocoap>=0.4.17",
+    "asyncio>=4.0.0",
     "mkdocs>=1.6.1",
     "mypy>=1.19.1",
     "pytest>=9.0.2",
+    "pytest-asyncio>=1.3.0",
     "ruff>=0.14.10",
 ]
 

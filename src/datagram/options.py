@@ -18,7 +18,7 @@ class OptionHandler:
 
     def extract(
         self, data: bytes, current_index: int = 0
-    ) -> tuple[defaultdict[int, list[bytes]], int]:
+    ) -> tuple[dict[int, list[bytes]], int]:
         """
         Extracts options from raw data stream into dict of options.
         Returns tuple of mentioned dict and new cursor position.
@@ -158,11 +158,11 @@ class OptionHandler:
         """
         Uses bitwise operations to extract delta from header byte.
         """
-        pass
+        return byte
 
     @bit_field(shift=0, mask=0x0F)
     def _encode_length(self, byte: int) -> int:
         """
         Uses bitwise operations to extract length from header byte.
         """
-        pass
+        return byte

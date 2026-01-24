@@ -13,8 +13,6 @@ help:
 	@echo "  make docker-run   - Run the server in a Docker container"
 	@echo "  make clean        - Remove temporary files and caches"
 
-# --- Development ---
-
 .PHONY: setup
 setup:
 	uv sync
@@ -22,15 +20,6 @@ setup:
 .PHONY: run
 run:
 	uv run python -m src.main
-
-.PHONY: run-client
-run-client:
-	uv run python tests/integration/manual_tests/client_script_get.py
-	uv run python tests/integration/manual_tests/client_script_post.py
-	uv run python tests/integration/manual_tests/client_script_put.py
-	uv run python tests/integration/manual_tests/client_script_delete.py
-	uv run python tests/integration/manual_tests/client_script_not_found.py
-	uv run python tests/integration/manual_tests/client_script_method_not_allowed.py
 
 .PHONY: run-client-get
 run-client-get:
@@ -40,11 +29,25 @@ run-client-get:
 run-client-post:
 	uv run python -m tests.integration.manual_tests.client_script_post
 
+.PHONY: run-client-put
+run-client-put:
+	uv run python -m tests.integration.manual_tests.client_script_put
+
+.PHONY: run-client-delete
+run-client-delete:
+	uv run python -m tests.integration.manual_tests.client_script_delete
+
+.PHONY: run-client-404
+run-client-404:
+	uv run python -m tests.integration.manual_tests.client_script_not_found
+
+.PHONY: run-client-405
+run-client-405:
+	uv run python -m tests.integration.manual_tests.client_script_method_not_allowed
+
 .PHONY: stress-test
 stress-test:
 	uv run python -m tests.integration.stress_test
-
-# --- Quality Control ---
 
 .PHONY: lint
 lint:
@@ -57,11 +60,13 @@ lint:
 format:
 	uv run ruff format src/
 
-.PHONY: test
-test:
-	uv run pytest tests/
+.PHONY: test-unit
+test-unit:
+	uv run pytest tests/unit
 
-# --- Docker ---
+.PHONY: test-integration
+test-integration:
+	uv run pytest tests/integration
 
 .PHONY: docker-build
 docker-build:
@@ -75,8 +80,6 @@ docker-run:
 .PHONY: docker-stop
 docker-stop:
 	docker stop $(IMAGE_NAME)_inst
-
-# --- Cleanup ---
 
 .PHONY: clean
 clean:

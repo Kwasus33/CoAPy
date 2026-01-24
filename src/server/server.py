@@ -3,7 +3,6 @@ import socket
 import select
 from concurrent.futures import ThreadPoolExecutor
 from types import FrameType, TracebackType
-from typing import Tuple
 
 from src.datagram.codec import (
     CoAPCodec,
@@ -153,7 +152,7 @@ class CoAPServer:
             except Exception as e:
                 logger.exception(f"Unexpected error in loop: {e}")
 
-    def _handle_request(self, data: bytes, addr: Tuple[int, str]) -> None:
+    def _handle_request(self, data: bytes, addr: tuple[str, int]) -> None:
         """
         Processes the request and sends the response inside the worker thread.
         """
@@ -174,7 +173,8 @@ class CoAPServer:
                     if cached_response:
                         if msg.header_info.message_type is CoAPType.CON:
                             logger.info(f"Resending cached response to {addr}")
-                            self._sock.sendto(cached_response, addr)
+                            if self._sock:
+                                self._sock.sendto(cached_response, addr)
                         return
 
                     response = self._prep_response(msg)
@@ -185,7 +185,7 @@ class CoAPServer:
                     msg=msg, code=0, payload="Malformed datagram", type=CoAPType.RST
                 )
 
-            if response:
+            if response and self._sock:
                 res = self._codec.encode(response)
                 logger.info(f"Encoded server response: {response}")
 
@@ -204,7 +204,7 @@ class CoAPServer:
         """
         path = self._extract_path(msg)
 
-        resource: Resource = self._router.resolve(path)
+        resource: Resource | None = self._router.resolve(path)
         if not resource:
             return self._handle_invalid_request(msg, 132, "Not Found")
 

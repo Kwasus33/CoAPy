@@ -11,7 +11,7 @@ def test_con_ack():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(2.0)
 
-    # Budujemy wiadomość CON (Confirmable)
+    # CON (Confirmable) message with 
     msg_id = 0x1111
     token = b'\x01'
     header = CoAPHeaderInfo(version=1, message_type=CoAPType.CON, token_length=len(token))

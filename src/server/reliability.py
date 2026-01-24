@@ -1,6 +1,5 @@
 import time
 from dataclasses import dataclass
-from typing import Tuple, Dict, Optional
 from threading import Lock
 import socket
 
@@ -12,7 +11,7 @@ from src.utils.logger import logger
 @dataclass
 class RetransmissionEntry:
     encoded_message: bytes
-    dest_addr: Tuple[str, int]
+    dest_addr: tuple[str, int]
     message_id: int
     retries: int = 0
     timeout: float = 2.0
@@ -27,10 +26,10 @@ class ReliabilityLayer:
 
     def __init__(self) -> None:
         self._lock = Lock()
-        self._incoming_cache: Dict[Tuple[str, int, int], Tuple[bytes, float]] = {}
-        self._outgoing_con: Dict[Tuple[str, int, int], RetransmissionEntry] = {}
+        self._incoming_cache: dict[tuple[str, int, int], tuple[bytes, float]] = {}
+        self._outgoing_con: dict[tuple[str, int, int], RetransmissionEntry] = {}
 
-    def is_duplicate(self, addr: Tuple[str, int], msg: CoAPMessage) -> Optional[bytes]:
+    def is_duplicate(self, addr: tuple[str, int], msg: CoAPMessage) -> bytes | None:
         """
         Checks if CON message was already processed.
         Returns bytes from previous response in case of duplicate, None otherwise.
@@ -50,7 +49,7 @@ class ReliabilityLayer:
         return None
 
     def cache_response(
-        self, addr: Tuple[str, int], request_msg: CoAPMessage, response_bytes: bytes
+        self, addr: tuple[str, int], request_msg: CoAPMessage, response_bytes: bytes
     ) -> None:
         """
         Remembers response for CON request in order to resend it in case it is a duplicate.
@@ -68,7 +67,7 @@ class ReliabilityLayer:
         sock: socket.socket,
         response_bytes: bytes,
         response_msg: CoAPMessage,
-        addr: Tuple[str, int],
+        addr: tuple[str, int],
     ) -> None:
         """
         Send message through socket. If CON, adds to the retransmission queue.
@@ -98,7 +97,7 @@ class ReliabilityLayer:
         except OSError as e:
             logger.error(f"Failed to send message to {addr}: {e}")
 
-    def handle_ack(self, addr: Tuple[str, int], msg: CoAPMessage) -> None:
+    def handle_ack(self, addr: tuple[str, int], msg: CoAPMessage) -> None:
         """
         Deletes message from the retransmission queue upon receiving ACK or RST.
         """

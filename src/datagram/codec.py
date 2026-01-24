@@ -1,6 +1,6 @@
 import logging
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Final
 
@@ -84,15 +84,8 @@ class CoAPMessage:
     code: int
     message_id: int
     token: bytes = b""
-    options: dict[int, list[bytes]] = None
+    options: dict[int, list[bytes]] = field(default_factory=dict)
     payload: bytes = b""
-
-    def __post_init__(self) -> None:
-        """
-        Set default options dict if not provided.
-        """
-        if self.options is None:
-            object.__setattr__(self, "options", {})
 
     # so far operates only on 0.XX ('METHOD') class codes: GET, POST, PUT, DELETE
     # TODO: add codes handling for class 'Success: 2.XX', future improvements - Client Error: 4.XX, Server error: 5.XX
@@ -175,14 +168,14 @@ class HeaderInfoFactory:
         """
         Extracts CoAP version from the header byte using bitwise operations.
         """
-        pass
+        return _byte
 
     @bit_field(shift=TYPE_SHIFT, mask=0x03)
     def _message_type(self, _byte: int) -> int:
         """
         Extracts CoAP message type from the header byte using bitwise operations.
         """
-        pass
+        return _byte
 
     @bit_field(
         shift=0,
@@ -194,7 +187,7 @@ class HeaderInfoFactory:
         """
         Extracts token length from the header byte using bitwise operations.
         """
-        pass
+        return _byte
 
 
 class HeaderSerializer:

@@ -143,9 +143,6 @@ def test_payload_handler_raises_on_empty_payload_after_marker():
     assert "Payload marker found but no payload present" in str(exc.value)
 
 
-# --- INTEGRATION TEST: CoAPCodec (Decode) ---
-
-
 def test_decode_simple_get_request(codec):
     # Ver=1, CON, TKL=0 | Code=1 (GET) | ID=0x1234
     raw_data = b"\x40\x01\x12\x34"
@@ -224,9 +221,6 @@ def test_codec_decodes_complex_options(codec):
     assert msg.payload == b"21C"
 
 
-# --- INTEGRATION TEST: CoAPCodec (Encode) ---
-
-
 def test_encode_simple_message(codec):
     header_info = CoAPHeaderInfo(version=1, message_type=CoAPType.CON, token_length=0)
     msg = CoAPMessage(
@@ -288,9 +282,6 @@ def test_encode_raises_on_token_length_mismatch(codec):
     with pytest.raises(ValueError) as exc:
         codec.encode(msg)
     assert "Token length does not match header information" in str(exc.value)
-
-
-# --- TESTS: ROUNDTRIP ---
 
 
 def test_codec_roundtrip(codec):

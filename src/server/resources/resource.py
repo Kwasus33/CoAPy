@@ -36,7 +36,7 @@ class Resource:
         """
         raise NotImplementedError
 
-    def _respond(self, msg: CoAPMessage, code: int, payload: str = ""):
+    def _respond(self, msg: CoAPMessage, code: int, payload: str = "") -> CoAPMessage:
         """
         Creates CoAP response message, using given code and payload
         """
@@ -73,7 +73,7 @@ class TemperatureResource(Resource):
         """
         self.temp: str = "Not defined"
 
-    def handle_get(self, msg: CoAPMessage):
+    def handle_get(self, msg: CoAPMessage) -> CoAPMessage:
         """
         Return the current temperature value (2.05 Content).
         """
@@ -81,7 +81,7 @@ class TemperatureResource(Resource):
         current_val = self.temp if self.temp is not None else "Not defined"
         return self._respond(msg, 69, payload="Content: " + current_val)
 
-    def handle_post(self, msg: CoAPMessage):
+    def handle_post(self, msg: CoAPMessage) -> CoAPMessage:
         """
         Set the temperature value (2.01 Created).
         """
@@ -91,7 +91,7 @@ class TemperatureResource(Resource):
         self.temp = msg.payload.decode("utf-8")
         return self._respond(msg, 65, payload="Created")
 
-    def handle_put(self, msg: CoAPMessage):
+    def handle_put(self, msg: CoAPMessage) -> CoAPMessage:
         """
         Updates the temperature value (2.04 Changed).
         """
@@ -99,10 +99,10 @@ class TemperatureResource(Resource):
         self.temp = msg.payload.decode("utf-8")
         return self._respond(msg, 68, "Changed")
 
-    def handle_delete(self, msg: CoAPMessage):
+    def handle_delete(self, msg: CoAPMessage) -> CoAPMessage:
         """
         Deletes the temperature value (2.02 Deleted).
         """
         # 010 00010 -> 2: Success, 2: Deleted -> 2.02 Deleted = 66
-        self.temp = None
+        self.temp = "Not defined"
         return self._respond(msg, 66, "Deleted")
