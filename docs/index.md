@@ -24,13 +24,12 @@ The project focuses on engineering quality, modularity, and strict compliance wi
 - **Message Model:** Support for _Confirmable_ (CON), _Non-confirmable_ (NON), _Acknowledgement_ (ACK), and _Reset_ (RST) message types.
 - **Binary Format:** Manual parsing and build of CoAP headers (Version, Type, Token, Code, Message ID) and Options.
 - **Routing:** Path mapping (`Uri-Path`) to objects of classes inheriting from a base `Resource` class.
-- **Content-Format:** Support for `text/plain` and `application/json`.
 
 #### Non-functional (Code Quality & Environment)
 
 - **Language & Standards:** Python 3.12 with full utilization of **Type Hints** (PEP 484) and **Object-Oriented Design** (SOLID).
 - **No Protocol Dependencies:** Protocol logic implemented exclusively using the Python standard library (`socket`, `struct`, `enum`).
-- **Management:** Automation via `make` and containerization using `Docker` / `Docker Compose`.
+- **Management:** Automation via `make` and containerization using `Docker`.
 - **Logging:** Structured logs to `stdout` (levels: INFO, DEBUG, ERROR).
 - **Signal Handling:** Graceful shutdown upon receiving `SIGINT` or `SIGTERM` signals.
 
@@ -38,19 +37,24 @@ The project focuses on engineering quality, modularity, and strict compliance wi
 
 **Temperature Reading (GET):**
 
-- Client sends `GET /sensors/temp` (CON).
+- Client sends `GET temp` (CON).
 - Server parses the bytes and routes the request to a specific handler, e.g., `TemperatureResource`.
 - Server returns `2.05 Content` (ACK) with a payload like `21.5C`.
 
 **Device State Change (PUT):**
 
-- Client sends `PUT /actuators/led` with payload `{"status": "on"}`.
+- Client sends `PUT temp` with payload `{"payload": "15"}`.
 - Server updates its state and returns `2.04 Changed`.
 
 **Error Handling (4.04):**
 
-- Client requests a nonexistent resource `/unknown`.
+- Client requests a nonexistent resource `unknown\`.
 - Router finds no match and returns `4.04 Not Found`.
+
+**Error Handling (4.05):**
+
+- Client uses nonexistent method like  `SCRAPE unknown\`.
+- Server can't handle it and returns `4.05 Method Not Allowed`.
 
 **Reliability (Retransmission):**
 
@@ -64,30 +68,20 @@ The project focuses on engineering quality, modularity, and strict compliance wi
 - _Scenario:_ Version mismatch (not 1) or header too short.
 - _Handling:_ Silent drop or RST response. Log as `WARNING`.
 
-**Options Parsing Error:**
-
-- _Scenario:_ Invalid Delta Encoding format.
-- _Handling:_ Return `4.00 Bad Request`.
-
 **Port 5683 Busy:**
 
 - _Scenario:_ Conflict with another process.
 - _Handling:_ Raise a critical exception on start, log the error, and `exit(1)`.
-
-**Resource Logic Exception:**
-
-- _Scenario:_ Unexpected error in the handler code (e.g., `ValueError`).
-- _Handling:_ Catch-all in the router, returning `5.00 Internal Server Error`.
 
 ### Technical Stack
 
 - **OS:** Linux (Ubuntu).
 - **Python:** 3.12 (latest stable).
 - **Package Management:** `uv` (environment), `Makefile` (automation).
-- **Containerization:** Docker + Docker Compose.
+- **Containerization:** Docker.
 - **CI/CD & Quality:** GitLab CI with Linting/Type Checking (`ruff`/`mypy`).
 - **Testing:** `pytest` (unit tests), `aiocoap` (client for integration tests).
-- **Tools:** Wireshark, VS Code.
+- **Tools:** VS Code.
 
 ### Solution Architecture
 
@@ -111,7 +105,7 @@ Note: While the
 
 1. **Unit Testing:** Verifying the Codec (bits corectness) and Router (path mapping).
 2. **Integration Testing:** Containerized server vs. a test script using the `aiocoap` library.
-3. **Manual Testing:** Log verification and packet inspection via Wireshark.
+3. **Manual Testing:** Log verification.
 
 ## Team Roles & Responsibilities
 

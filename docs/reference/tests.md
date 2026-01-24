@@ -19,8 +19,7 @@ The primary test suite is managed via `pytest`. All core components passed the v
 ### Key Verified Areas:
 
 - **Deduplication:** Correct identification and response to duplicate `CON` messages using the caching layer.
-- **Compliance:** Proper handling of Message IDs and Tokens between requests and responses.
-- **RFC Delta Encoding:** Extended option lengths parsing (13 and 14-bit extensions).
+- **Compliance:** Proper handling of Message IDs and Tokens between requests and responses, proper handling of CRUD operations on both sides.
 
 ## 3. Concurrency Test
 

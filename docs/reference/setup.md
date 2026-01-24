@@ -8,7 +8,7 @@ Before you begin, ensure you have the following installed on your system:
 
 - **Python 3.12+** (if running locally)
 - **uv** (recommended Python package manager)
-- **Docker & Docker Compose** (for containerized execution)
+- **Docker** (for containerized execution)
 - **Make** (for automated command execution)
 
 ---
